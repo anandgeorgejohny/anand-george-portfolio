@@ -80,3 +80,22 @@ export const CREDS: Cred[] = [
   { name:'Six Sigma Black Belt Training', issuer:'LinkedIn Learning', date:'2024', cat:'Productivity' },
 ];
 export const CRED_FILTERS = ['All','AI & Data','Cloud & Security','Development','Productivity'];
+
+export type Demo = { id:string; file:string; title:string; desc:string; tags:string[]; src:string; poster:string; duration:string };
+export const DEMOS: Demo[] = [
+  { id:'glass-carousel', file:'demo_01.mp4', title:'Glass Carousel — Metric Cards',
+    desc:'UI/interaction engineering demo: glass metric cards with dust/fold transitions, drag and arrow navigation, and data-viz cards (coffee roast 212°C, ridge trail 6.4km).',
+    tags:['Interaction Design','Motion','Data Viz'], src:'/work/glass-carousel.mp4', poster:'/work/glass-carousel.jpg', duration:'0:09' },
+  { id:'wallet-cards', file:'demo_02.mp4', title:'Wallet — Card Stack',
+    desc:'UI/interaction engineering demo: a physical wallet-pocket interface with card pull-out, plus add-card flow that detects the card network from its first digits.',
+    tags:['Fintech UI','Motion','Forms'], src:'/work/wallet-cards.mp4', poster:'/work/wallet-cards.jpg', duration:'0:08' },
+  { id:'sapphire-checkout', file:'demo_03.mp4', title:'Sapphire Checkout',
+    desc:'UI/interaction engineering demo: subscription payment flow with live card preview, finish switcher, 3D card flip, processing state and success animation.',
+    tags:['Checkout','Payments UX','3D'], src:'/work/sapphire-checkout.mp4', poster:'/work/sapphire-checkout.jpg', duration:'0:18' },
+  { id:'deals-pipeline', file:'demo_04.mp4', title:'Deals Pipeline — CRM Kanban',
+    desc:'UI/interaction engineering demo: drag deals across Lead / Qualified / Proposal stages with weighted forecast and deal-temperature indicators.',
+    tags:['CRM','Drag & Drop','Dashboard'], src:'/work/deals-pipeline.mp4', poster:'/work/deals-pipeline.jpg', duration:'0:04' },
+  { id:'ai-conversations', file:'demo_05.mp4', title:'AI Conversations — Support Inbox',
+    desc:'UI/interaction engineering demo: AI support inbox with AI-replying state, internal notes, suggested replies and human handover.',
+    tags:['AI Product','Chat UI','CRM'], src:'/work/ai-conversations.mp4', poster:'/work/ai-conversations.jpg', duration:'0:09' },
+];

@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Activity, ArrowUpRight, Bot, Check, Copy, Cpu, Download, ExternalLink, FileText, Folder,
-  GitBranch, Lock, Network, Plug, Search, Send, Shield, Star, Terminal,
+  GitBranch, Lock, Network, Play, Plug, Search, Send, Shield, Star, Terminal, X,
 } from 'lucide-react';
-import { EMAIL, LINKS, STATS, MARQUEE, LAYERS, PROJECTS, PROJECT_FILTERS, JOURNEY, CREDS, CRED_FILTERS } from '@/content/data';
+import { EMAIL, LINKS, STATS, MARQUEE, LAYERS, PROJECTS, PROJECT_FILTERS, DEMOS, JOURNEY, CREDS, CRED_FILTERS } from '@/content/data';
 
 /* ================= modules ================= */
 type ModuleId = 'identity' | 'system' | 'work' | 'journey' | 'security' | 'lab' | 'connect';
@@ -205,6 +205,9 @@ export default function Home() {
   const [repoId, setRepoId] = useState(PROJECTS[0].id);
   const [commitIdx, setCommitIdx] = useState(JOURNEY.length - 1);
   const [cFilter, setCFilter] = useState('All');
+  const [demoId, setDemoId] = useState<string | null>(null);
+  const [playingDemo, setPlayingDemo] = useState<string | null>(null);
+  const demoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const [copied, setCopied] = useState('');
   const [msgs, setMsgs] = useState<{ from: 'bot' | 'me'; text: string }[]>([
     { from: 'bot', text: 'agent online. grounded in anand\'s verified profile only — teams, stack, certifications, diginexai. ask away.' },
@@ -228,7 +231,7 @@ export default function Home() {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((v) => !v); }
-      else if (e.key === 'Escape') setPalette(false);
+      else if (e.key === 'Escape') { setPalette(false); setDemoId(null); }
       else if (tag !== 'INPUT' && tag !== 'TEXTAREA' && /^[1-7]$/.test(e.key)) go(MODULES[Number(e.key) - 1].id);
     };
     window.addEventListener('keydown', onKey);
@@ -243,6 +246,7 @@ export default function Home() {
 
   const commands = useMemo(() => [
     ...MODULES.map((m) => ({ label: `open ${m.file}`, run: () => go(m.id) })),
+    { label: 'play work/demos showcase', run: () => go('work') },
     { label: 'copy email address', run: () => { copy(EMAIL, 'email'); setPalette(false); } },
     { label: 'download brief resume.pdf', run: () => { window.open('/cv/Anand_George_Resume_Brief.pdf'); setPalette(false); } },
     { label: 'download detailed cv.pdf', run: () => { window.open('/cv/Anand_George_CV_Detailed.pdf'); setPalette(false); } },
@@ -269,6 +273,9 @@ export default function Home() {
     }, 16);
   };
 
+  const demo = DEMOS.find((d) => d.id === demoId) ?? null;
+  const playDemo = (id: string) => { if (reduced) return; demoRefs.current[id]?.play().catch(() => {}); setPlayingDemo(id); };
+  const stopDemo = (id: string) => { const v = demoRefs.current[id]; if (v) v.pause(); setPlayingDemo((cur) => (cur === id ? null : cur)); };
   const active = MODULES.find((m) => m.id === mod)!;
   const activeLayer = LAYERS.find((l) => l.id === layer)!;
   const projects = PROJECTS.filter((p) => pFilter === 'All' || p.cats.includes(pFilter));
@@ -440,6 +447,39 @@ export default function Home() {
             {mod === 'work' && (
               <section aria-label="Work repositories">
                 {head('WORK/REPOS', 'Repository explorer — real builds from github.com/anandgeorgejohny. Filter by stack, select a repo to preview its README.')}
+                <div className="demo-head mono">
+                  <span className="green">$ ls work/demos</span>
+                  <span>UI / interaction engineering demos — hover to preview, click to expand</span>
+                  <span className="spacer">{DEMOS.length} files · mp4 · portrait</span>
+                </div>
+                <div className="demo-row" role="list" aria-label="Work demo videos">
+                  {DEMOS.map((d) => (
+                    <article key={d.id} className="demo-card panel" role="listitem"
+                      onMouseEnter={() => playDemo(d.id)} onMouseLeave={() => stopDemo(d.id)}>
+                      <div className="demo-screen">
+                        <video ref={(el) => { demoRefs.current[d.id] = el; }}
+                          src={d.src} poster={d.poster} muted loop playsInline preload="none"
+                          aria-label={`${d.title} demo video`} />
+                        <span className="demo-rec mono"><i />REC</span>
+                        <span className="demo-dur mono">{d.duration}</span>
+                        <button className="demo-open" onClick={() => setDemoId(d.id)}
+                          onFocus={() => playDemo(d.id)} onBlur={() => stopDemo(d.id)}
+                          aria-label={`Open ${d.title} demo`}>
+                          <span className={`demo-play ${playingDemo === d.id ? 'hide' : ''}`}><Play size={20} /></span>
+                        </button>
+                      </div>
+                      <div className="demo-meta">
+                        <p className="mono demo-file">{d.file}</p>
+                        <h3>{d.title}</h3>
+                        <div className="badges">{d.tags.map((t) => <span key={t}>{t}</span>)}</div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                <div className="demo-head mono" style={{ marginTop: '2.2rem' }}>
+                  <span className="green">$ ls work/repos</span>
+                  <span>shipped code on GitHub</span>
+                </div>
                 <div className="filters" role="group" aria-label="Filter projects">
                   {PROJECT_FILTERS.map((f) => (
                     <button key={f} className={pFilter === f ? 'on' : ''} onClick={() => setPFilter(f)}>--{f.toLowerCase()}</button>
@@ -731,6 +771,35 @@ export default function Home() {
           <span className="sb"><DubaiClock /> GST</span><span className="sb">AGM_DEV v2.0</span>
         </span>
       </footer>
+
+      <AnimatePresence>
+        {demo && (
+          <motion.div className="overlay demo-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            onClick={() => setDemoId(null)} role="dialog" aria-modal="true" aria-label={demo.title}>
+            <motion.div className="demo-lightbox panel" onClick={(e) => e.stopPropagation()}
+              initial={reduced ? false : { y: 24, scale: .98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 12, opacity: 0 }}>
+              <div className="panel-head mono">
+                <span className="demo-rec inline"><i />REC</span> work/demos/{demo.file}
+                <span className="spacer">{demo.duration} · 720x814</span>
+                <button className="demo-close" onClick={() => setDemoId(null)} aria-label="Close demo"><X size={16} /></button>
+              </div>
+              <div className="demo-lb-grid">
+                <video key={demo.id} src={demo.src} poster={demo.poster} controls muted loop playsInline
+                  autoPlay={!reduced} preload="metadata" aria-label={`${demo.title} demo video`} />
+                <div className="demo-lb-meta">
+                  <p className="mono green" style={{ fontSize: '.76rem' }}>// UI / INTERACTION ENGINEERING DEMO</p>
+                  <h3>{demo.title}</h3>
+                  <p>{demo.desc}</p>
+                  <div className="badges">{demo.tags.map((t) => <span key={t}>{t}</span>)}</div>
+                  <p className="mono" style={{ color: 'var(--faint)', fontSize: '.78rem', marginTop: '1rem' }}>
+                    esc to close · muted loop · built by Anand George
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* command palette */}
       {palette && (
