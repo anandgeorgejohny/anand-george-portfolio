@@ -15,7 +15,7 @@
   "name": "anand-george-portfolio",
   "private": true,
   "scripts": {
-    "build": "next build",
+    "build": "node scripts/prepare-assets.mjs && next build",
     "dev": "next dev",
     "lint": "next lint",
     "start": "next start"
