@@ -1,8 +1,12 @@
-# AGM_DEV — Neural Operations Console (Portfolio v2)
+# AGM_DEV — Live Ops × Cinematic Story (Portfolio v3)
 
-**Concept:** IDE + AI agent console + SOC dashboard. Anand is a developer / AI enthusiast / cybersecurity
-learner, so the interface is built from his world — not a designer portfolio.
-*"10 years running regulated operations. Now building the AI systems that fix them."*
+**Concept:** Two experiences behind a cinematic mode selector — *"I ran the operations. Now I build the intelligence."*
+- **▶ Live Ops Simulation** (`?mode=live`): kinetic ANAND GEORGE hero + a real-time operations floor —
+  cases stream from 14 GCC branches through ASSIST → FLOW → ETHERA → HUMAN GATE (visitor approves/escalates) →
+  SYNAPSE, with inject-chaos surge, live metrics and ops log — inside the Neural Operations Console modules below.
+- **🎬 Cinematic Story** (`?mode=cinematic`): full-screen scroll chapters 2016 → 14-branch network map →
+  the chaos → DMAIC turn (−15% error) → ASSIST/FLOW/ETHERA/SYNAPSE → demo proof → finale.
+Choice is remembered (localStorage), deep-linkable, switchable anytime; reduced-motion fallbacks included.
 
 ## Modules (keys 1–7, ⌘K palette, hash-routed)
 | File | Module | Interaction |
@@ -43,7 +47,8 @@ Add custom domain in Project → Settings → Domains, then update `metadataBase
 ## Structure
 ```
 app/layout.tsx     SEO, fonts, JSON-LD
-app/page.tsx       Console shell + all 7 modules (client component)
+app/page.tsx       Mode routing + console shell + all 7 modules
+app/components/    ModeSelector · OpsSimulation · CinematicStory
 app/globals.css    Console design system
 content/data.ts    ← Edit content here: projects, journey, credentials, layers, stats
 public/images/     hero / suit / halfbody / fullbody / avatar / og

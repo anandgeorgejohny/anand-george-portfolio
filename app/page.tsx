@@ -4,9 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Activity, ArrowUpRight, Bot, Check, Copy, Cpu, Download, ExternalLink, FileText, Folder,
-  GitBranch, Lock, Network, Play, Plug, Search, Send, Shield, Star, Terminal, X,
+  GitBranch, Lock, Network, Play, Plug, Repeat, Search, Send, Shield, Star, Terminal, X,
 } from 'lucide-react';
 import { EMAIL, LINKS, STATS, MARQUEE, LAYERS, PROJECTS, PROJECT_FILTERS, DEMOS, JOURNEY, CREDS, CRED_FILTERS } from '@/content/data';
+import OpsSimulation from './components/OpsSimulation';
+import CinematicStory from './components/CinematicStory';
+import ModeSelector, { type Mode } from './components/ModeSelector';
 
 /* ================= modules ================= */
 type ModuleId = 'identity' | 'system' | 'work' | 'journey' | 'security' | 'lab' | 'connect';
@@ -197,6 +200,7 @@ const SUGGESTIONS = ['has he led teams?', 'azure experience?', 'what is diginexa
 /* ================= page ================= */
 export default function Home() {
   const reduced = useReducedMotion();
+  const [view, setView] = useState<'selector' | Mode>('selector');
   const [mod, setMod] = useState<ModuleId>('identity');
   const [palette, setPalette] = useState(false);
   const [query, setQuery] = useState('');
@@ -226,17 +230,30 @@ export default function Home() {
   useEffect(() => {
     const h = location.hash.replace('#', '') as ModuleId;
     if (MODULES.some((m) => m.id === h)) setMod(h);
+    const q = new URLSearchParams(location.search).get('mode');
+    const stored = localStorage.getItem('agm-mode');
+    if (q === 'live' || q === 'cinematic') setView(q);
+    else if (stored === 'live' || stored === 'cinematic') setView(stored);
   }, []);
+  const chooseMode = useCallback((m: Mode) => {
+    setView(m);
+    try { localStorage.setItem('agm-mode', m); } catch { /* private mode */ }
+    const url = new URL(location.href);
+    url.searchParams.set('mode', m);
+    history.replaceState(null, '', url.toString());
+    window.scrollTo({ top: 0 });
+  }, []);
+  const showSelector = useCallback(() => { setView('selector'); window.scrollTo({ top: 0 }); }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((v) => !v); }
       else if (e.key === 'Escape') { setPalette(false); setDemoId(null); }
-      else if (tag !== 'INPUT' && tag !== 'TEXTAREA' && /^[1-7]$/.test(e.key)) go(MODULES[Number(e.key) - 1].id);
+      else if (view === 'live' && tag !== 'INPUT' && tag !== 'TEXTAREA' && /^[1-7]$/.test(e.key)) go(MODULES[Number(e.key) - 1].id);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go]);
+  }, [go, view]);
   useEffect(() => { msgsRef.current?.scrollTo({ top: msgsRef.current.scrollHeight, behavior: 'smooth' }); }, [msgs]);
 
   const copy = useCallback(async (text: string, label: string) => {
@@ -247,13 +264,16 @@ export default function Home() {
   const commands = useMemo(() => [
     ...MODULES.map((m) => ({ label: `open ${m.file}`, run: () => go(m.id) })),
     { label: 'play work/demos showcase', run: () => go('work') },
+    { label: 'switch mode: live ops simulation', run: () => { chooseMode('live'); setPalette(false); } },
+    { label: 'switch mode: cinematic story', run: () => { chooseMode('cinematic'); setPalette(false); } },
+    { label: 'switch mode: back to selector', run: () => { showSelector(); setPalette(false); } },
     { label: 'copy email address', run: () => { copy(EMAIL, 'email'); setPalette(false); } },
     { label: 'download brief resume.pdf', run: () => { window.open('/cv/Anand_George_Resume_Brief.pdf'); setPalette(false); } },
     { label: 'download detailed cv.pdf', run: () => { window.open('/cv/Anand_George_CV_Detailed.pdf'); setPalette(false); } },
     { label: 'open github.com/anandgeorgejohny', run: () => window.open(LINKS.github, '_blank') },
     { label: 'open linkedin', run: () => window.open(LINKS.linkedin, '_blank') },
     { label: 'verify credentials on credly', run: () => window.open(LINKS.credly, '_blank') },
-  ], [go, copy]);
+  ], [go, copy, chooseMode, showSelector]);
   const shownCmds = commands.filter((c) => c.label.includes(query.toLowerCase()));
 
   const send = (text: string) => {
@@ -297,6 +317,26 @@ export default function Home() {
       <a className="skip" href="#main">Skip to content</a>
       <NeuralCanvas /><div className="hexgrid" aria-hidden="true" /><div className="vignette" aria-hidden="true" />
 
+      {view === 'selector' && <ModeSelector onChoose={chooseMode} />}
+
+      {view === 'cinematic' && (
+        <>
+          <header className="cine-bar">
+            <span className="logo">AGM<b>_DEV</b></span>
+            <span className="cine-bar-mode mono">🎬 cinematic story</span>
+            <span className="cine-bar-right">
+              <button className="kbd-btn" onClick={() => chooseMode('live')}>▶ live ops</button>
+              <button className="kbd-btn" onClick={showSelector}><Repeat size={13} /> switch mode</button>
+            </span>
+          </header>
+          <main className="cine-main" id="main">
+            <CinematicStory onEnterLive={() => chooseMode('live')} />
+          </main>
+        </>
+      )}
+
+      {view === 'live' && (<>
+
       {/* IDE top bar */}
       <header className="topbar">
         <span className="tb-dots" aria-hidden="true"><i style={{ background: '#A31C1B' }} /><i style={{ background: '#e5c07b' }} /><i style={{ background: '#39C95A' }} /></span>
@@ -306,6 +346,7 @@ export default function Home() {
           <span className="tb-item tb-hide"><GitBranch size={14} /> main*</span>
           <span className="tb-item tb-hide"><span className="pulse" /> systems nominal</span>
           <span className="tb-item"><DubaiClock /> GST</span>
+          <button className="kbd-btn" onClick={showSelector} aria-label="Switch mode"><Repeat size={13} /> switch mode</button>
           <button className="kbd-btn" onClick={() => setPalette(true)} aria-label="Open command palette"><Search size={13} /> ⌘K</button>
         </div>
       </header>
@@ -346,17 +387,28 @@ export default function Home() {
 
             {mod === 'identity' && (
               <section aria-label="Identity">
-                <div className="identity-grid">
-                  <div>
-                    <p className="mono green" style={{ fontSize: '.8rem', letterSpacing: '.16em' }}>// NEURAL OPERATIONS CONSOLE — IDENTITY MODULE</p>
-                    <h1 className="hero-name"><Scramble text="ANAND GEORGE" /><span className="green">.</span></h1>
-                    <p className="hero-role">AI &amp; AUTOMATION DEVELOPER · OPERATIONS TRANSFORMATION LEAD</p>
-                    <p className="hero-tag">Built to <em>think</em>. Designed to <em>execute</em>. Engineered to <em>scale</em>.</p>
-                    <p style={{ color: 'var(--muted)', marginTop: '.9rem', maxWidth: 540 }}>
-                      10 years running regulated operations. Now building the AI systems that fix them —
-                      governed, evidence-led, human-approved.
+                <div className="hero3">
+                  <div className="hero3-copy">
+                    <p className="mono green hero3-eyebrow">// LIVE OPS — IDENTITY MODULE · OPERATOR ON DUTY</p>
+                    <h1 className="kinetic kinetic-hero" aria-label="Anand George">
+                      <span className="kinetic-line">{'ANAND'.split('').map((ch, i) => (
+                        <motion.span key={i} className="kinetic-letter"
+                          initial={reduced ? false : { y: '110%', rotate: 6 }} animate={{ y: 0, rotate: 0 }}
+                          transition={{ delay: i * 0.05, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>{ch}</motion.span>
+                      ))}</span>
+                      <span className="kinetic-line outline">{'GEORGE'.split('').map((ch, i) => (
+                        <motion.span key={i} className="kinetic-letter"
+                          initial={reduced ? false : { y: '110%', rotate: 6 }} animate={{ y: 0, rotate: 0 }}
+                          transition={{ delay: 0.28 + i * 0.05, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>{ch}</motion.span>
+                      ))}<span className="green">.</span></span>
+                    </h1>
+                    <p className="hero3-line">I ran the operations. <em>Now I build the intelligence.</em></p>
+                    <p className="hero-role">AI &amp; AUTOMATION DEVELOPER · OPERATIONS TRANSFORMATION LEAD · DIGINEXAI</p>
+                    <p className="hero3-sub">
+                      10 years running regulated immigration operations across 14 GCC branches —
+                      now building the governed AI systems that run them. The floor below is live:
+                      approve a case at the human gate, or inject chaos and watch it absorb.
                     </p>
-                    <IdentityTerminal />
                     <div className="cta-row">
                       <button className="btn" onClick={() => go('system')}>./run system.architecture</button>
                       <a className="btn btn-ghost" href="/cv/Anand_George_CV_Detailed.pdf" download><Download size={15} /> cv_detailed.pdf</a>
@@ -365,15 +417,30 @@ export default function Home() {
                       </button>
                     </div>
                   </div>
-                  <figure className="feed">
+                  <figure className="feed hero3-feed">
                     <Image src="/images/hero.webp" alt="Portrait of Anand George" width={540} height={675} priority />
                     <div className="scanline" aria-hidden="true" />
                     <span className="corner c-tl" /><span className="corner c-tr" /><span className="corner c-bl" /><span className="corner c-br" />
                     <figcaption className="feed-hud">
-                      <span><span className="rec">● REC</span> CAM_01 · IDENTITY</span>
+                      <span><span className="rec">● REC</span> CAM_01 · OPERATOR</span>
                       <span className="green">✓ IDENTITY VERIFIED · 99.2%</span>
                     </figcaption>
                   </figure>
+                </div>
+                <OpsSimulation />
+                <div className="terminal-row">
+                  <IdentityTerminal />
+                  <div className="panel operator-note">
+                    <p className="mono green" style={{ fontSize: '.74rem', letterSpacing: '.14em' }}>OPERATOR NOTE</p>
+                    <p>Built to <em>think</em>. Designed to <em>execute</em>. Engineered to <em>scale</em>.</p>
+                    <p className="operator-note-sub">
+                      Automation prepares, routes and synthesises — accountable humans sign off.
+                      That gate you just used? That is the whole DigiNexAI thesis, running.
+                    </p>
+                    <button className="btn btn-ghost btn-sm" onClick={() => chooseMode('cinematic')}>
+                      🎬 prefer the story? cinematic mode
+                    </button>
+                  </div>
                 </div>
                 <div className="metrics" aria-label="System metrics">
                   {STATS.map((s, i) => (
@@ -768,9 +835,11 @@ export default function Home() {
         <span className="sb">module: {active.file}</span>
         <span className="sb-right">
           <span className="sb">UTF-8</span><span className="sb">TypeScript React</span>
-          <span className="sb"><DubaiClock /> GST</span><span className="sb">AGM_DEV v2.0</span>
+          <span className="sb"><DubaiClock /> GST</span><span className="sb">AGM_DEV v3.0 · live ops</span>
         </span>
       </footer>
+
+      </>)}
 
       <AnimatePresence>
         {demo && (
