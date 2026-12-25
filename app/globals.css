@@ -611,3 +611,52 @@ footer{border-top:1px solid var(--line);margin-top:3.5rem;padding-top:1.4rem;dis
 @media(prefers-reduced-motion:reduce){
   .mini-track,.kenburns img,.chaos-word,.cine-scroll-hint,.case-gate{animation:none!important}
 }
+
+/* ===== demonstrated credentials: badge wall + Microsoft Learn ===== */
+.badge-wall-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:2rem 0 .9rem}
+.badge-wall-head h3{font-size:.95rem;font-weight:600}
+.badge-wall-head a{font-family:var(--font-mono);font-size:.78rem;color:var(--green);text-decoration:none}
+.badge-wall-head a:hover{text-decoration:underline}
+.badge-wall{display:grid;grid-template-columns:repeat(4,1fr);gap:.9rem;margin-top:.9rem}
+.badge-card{padding:1.15rem 1rem;text-decoration:none;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.35rem;transition:transform .2s,border-color .2s,box-shadow .2s}
+.badge-card:hover,.badge-card:focus-visible{border-color:var(--green);transform:translateY(-4px);box-shadow:0 12px 34px rgba(57,201,90,.16)}
+.badge-img{width:96px;height:96px;display:grid;place-items:center;margin-bottom:.35rem}
+.badge-img img{width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 6px 16px rgba(0,0,0,.45))}
+.badge-card .s-cat{font-family:var(--font-mono);font-size:.64rem;letter-spacing:.14em;color:var(--green);text-transform:uppercase}
+.badge-card h4{font-size:.92rem;line-height:1.35}
+.badge-card p{color:var(--muted);font-size:.78rem;font-family:var(--font-mono)}
+.badge-card .s-verify{margin-top:auto;padding-top:.55rem;font-family:var(--font-mono);font-size:.74rem;color:var(--green)}
+.mslearn{padding:0 0 1.2rem;overflow:hidden}
+.mslearn .s-verify{display:inline-block;margin:.9rem 1.2rem 0;font-family:var(--font-mono);font-size:.78rem;color:var(--green);text-decoration:none}
+.mslearn .s-verify:hover{text-decoration:underline}
+.mslearn-top{display:flex;gap:1.4rem;align-items:center;padding:1.2rem 1.2rem .4rem;flex-wrap:wrap}
+.xp-ring{width:118px;height:118px;border-radius:50%;display:grid;place-items:center;flex:none}
+.xp-ring-inner{width:92px;height:92px;border-radius:50%;background:var(--panel,#1d1d1d);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.xp-ring-inner b{font-family:var(--font-mono);font-size:2rem;color:var(--green);line-height:1}
+.xp-ring-inner span{font-family:var(--font-mono);font-size:.6rem;letter-spacing:.22em;color:var(--faint)}
+.mslearn-meta{flex:1;min-width:220px}
+.mslearn-xp{font-family:var(--font-mono);font-size:1.35rem;color:var(--text)}
+.mslearn-xp span{color:var(--muted);font-size:.9rem}
+.xp-bar{height:10px;border-radius:999px;background:rgba(57,201,90,.14);overflow:hidden;margin-top:.55rem}
+.xp-bar span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#2ea34c,var(--green));box-shadow:0 0 14px rgba(57,201,90,.55)}
+.trophy-toggle{margin:.8rem 1.2rem 0;background:none;border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:var(--font-mono);font-size:.8rem;padding:.55rem .9rem;cursor:pointer}
+.trophy-toggle:hover{border-color:var(--green);color:var(--green)}
+.trophy-list{list-style:none;margin:.9rem 1.2rem 0;max-height:240px;overflow-y:auto;display:grid;gap:.45rem;font-size:.86rem;color:var(--muted);padding-right:.4rem}
+.trophy-list .t-date{font-family:var(--font-mono);font-size:.72rem;color:var(--faint);margin-left:.4rem}
+.cine-badge-strip{display:flex;flex-wrap:wrap;gap:1.1rem;margin-top:2.6rem}
+.cine-badge{display:flex;flex-direction:column;align-items:center;gap:.45rem;text-decoration:none;transition:transform .25s}
+.cine-badge:hover,.cine-badge:focus-visible{transform:translateY(-5px)}
+.cine-badge img{width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 8px 22px rgba(57,201,90,.28))}
+.cine-badge span{font-family:var(--font-mono);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:#b9e6c3;text-align:center;max-width:96px}
+.cine-badge-cta{margin-top:1.6rem}
+@media(max-width:1080px){.badge-wall{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:720px){
+  .badge-wall{grid-template-columns:repeat(2,1fr)}
+  .badge-img,.badge-img img{width:76px;height:76px}
+  .mslearn-top{flex-direction:column;align-items:flex-start}
+  .cine-badge img{width:64px;height:64px}
+}
+@media(prefers-reduced-motion:reduce){
+  .badge-card,.cine-badge{transition:none}
+  .badge-card:hover,.cine-badge:hover{transform:none}
+}

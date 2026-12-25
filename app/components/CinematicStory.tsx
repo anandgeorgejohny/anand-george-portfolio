@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
 import { ArrowRight, Check, Copy, Download, Play } from 'lucide-react';
 import { DEMOS, EMAIL, LAYERS, LINKS } from '@/content/data';
+import { CREDLY_BADGES, MS_LEARN } from '@/content/credentials';
 
 /* ============================================================
    CINEMATIC STORY — scroll the journey. 2016 → intelligence.
@@ -86,7 +87,7 @@ const CHAOS_WORDS = [
   'human error', 'overtime', 'appeal window closing', 'spreadsheet v47_final_FINAL',
 ];
 
-export default function CinematicStory({ onEnterLive }: { onEnterLive: () => void }) {
+export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnterLive: () => void; onEnterSecurity?: () => void }) {
   const reduced = useReducedMotion();
   const [copied, setCopied] = useState(false);
   const [activeChapter, setActiveChapter] = useState(0);
@@ -258,12 +259,29 @@ export default function CinematicStory({ onEnterLive }: { onEnterLive: () => voi
             ))}
           </div>
           <Reveal delay={0.2}>
+            <div className="cine-badge-strip" aria-label="Verified credential badges">
+              {['OPSWAT ICIP', 'Harness Security Testing Orchestration Practitioner', 'Databricks DevOps Essentials for Data Engineers', 'LFS118 Introduction to MCP', 'LFS147 Introduction to AI Governance', 'Introduction to Cybersecurity', 'Harness Continuous Delivery & GitOps Practitioner', 'LFS184 Introduction to Kubernetes']
+                .map((name) => CREDLY_BADGES.find((b) => b.name === name))
+                .filter(Boolean)
+                .map((b) => (
+                  <a key={b!.name} className="cine-badge" href={b!.verifyUrl} target="_blank" rel="noreferrer"
+                    aria-label={`${b!.name} — verify on Credly`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={b!.imageUrl} alt={`${b!.name} badge`} width={84} height={84} loading="lazy" decoding="async"
+                      onError={(e) => { const el = e.currentTarget; if (el.src !== b!.imageFallbackUrl) el.src = b!.imageFallbackUrl; }} />
+                    <span>{b!.issuer}</span>
+                  </a>
+                ))}
+            </div>
             <div className="cine-creds">
-              <span>Azure AI Fundamentals</span><span>Google Cloud Security Engineer</span>
-              <span>Databricks Data Engineer</span><span>OPSWAT ICIP</span>
-              <span>Cisco Cybersecurity</span><span>20 verified credentials</span>
+              <span>20 Credly badges — each verifiable</span>
+              <span>Microsoft Learn Level {MS_LEARN.level} · {MS_LEARN.xp.toLocaleString()} XP</span>
+              <span>{MS_LEARN.badges} Learn badges · {MS_LEARN.trophies} trophies</span>
               <span>87 Google Developer badges</span><span>30 public repos</span>
             </div>
+            <button className="btn btn-ghost cine-badge-cta" onClick={onEnterSecurity ?? onEnterLive}>
+              inspect the badge wall in security.soc <ArrowRight size={15} />
+            </button>
           </Reveal>
         </div>
       </section>

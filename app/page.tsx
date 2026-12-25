@@ -6,10 +6,23 @@ import {
   Activity, ArrowUpRight, Bot, Check, Copy, Cpu, Download, ExternalLink, FileText, Folder,
   GitBranch, Lock, Network, Play, Plug, Repeat, Search, Send, Shield, Star, Terminal, X,
 } from 'lucide-react';
-import { EMAIL, LINKS, STATS, MARQUEE, LAYERS, PROJECTS, PROJECT_FILTERS, DEMOS, JOURNEY, CREDS, CRED_FILTERS } from '@/content/data';
+import { EMAIL, LINKS, STATS, MARQUEE, LAYERS, PROJECTS, PROJECT_FILTERS, DEMOS, JOURNEY } from '@/content/data';
+import { CREDLY_BADGES, CREDLY_FILTERS, CREDLY_PROFILE_URL, MS_LEARN, type CredlyBadge } from '@/content/credentials';
 import OpsSimulation from './components/OpsSimulation';
 import CinematicStory from './components/CinematicStory';
 import ModeSelector, { type Mode } from './components/ModeSelector';
+
+
+/* Credly badge image with 340px -> 128px fallback */
+function BadgeImg({ badge, size = 96 }: { badge: CredlyBadge; size?: number }) {
+  const [src, setSrc] = useState(badge.imageUrl);
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={`${badge.name} badge issued by ${badge.issuer}`} width={size} height={size}
+      loading="lazy" decoding="async"
+      onError={() => { if (src !== badge.imageFallbackUrl) setSrc(badge.imageFallbackUrl); }} />
+  );
+}
 
 /* ================= modules ================= */
 type ModuleId = 'identity' | 'system' | 'work' | 'journey' | 'security' | 'lab' | 'connect';
@@ -180,8 +193,8 @@ function IdentityTerminal() {
 /* ================= ask agm brain ================= */
 const QA: { k: string[]; a: string }[] = [
   { k: ['team', 'lead', 'manage', 'branch'], a: 'Anand directed Study Abroad operations across 14 GCC branches at DM Immigration Consultants, leading a team of 10+ and acting as final escalation point for sensitive cases.' },
-  { k: ['azure', 'microsoft'], a: 'Microsoft Certified: Azure AI Fundamentals (Feb 2026) and Azure Data Fundamentals (Dec 2025), plus MOS Expert in Excel, Word and Access. Verify: credly.com/users/agm_dev' },
-  { k: ['security', 'cyber', 'cloud', 'soc'], a: 'Google Cloud Professional Cloud Security Engineer badge, Google Cybersecurity Certificate, Cisco Cybersecurity Essentials, and OPSWAT ICIP for critical infrastructure protection. See the security.soc module.' },
+  { k: ['azure', 'microsoft'], a: 'Microsoft Learn Level 10 — 132,150 XP, 91 module badges, 19 learning-path trophies (Azure architecture, Defender XDR, AI agents). Learning progress, labelled honestly — verify at learn.microsoft.com/en-us/users/agm-dev. See the security.soc module.' },
+  { k: ['security', 'cyber', 'cloud', 'soc', 'credly', 'badge', 'certif'], a: '20 verified Credly badges demonstrated in the security.soc module — OPSWAT ICIP (critical infrastructure), Harness Security Testing Orchestration, Cisco Introduction to Cybersecurity, Linux Foundation AI governance/MCP/Kubernetes, Databricks. Every badge links to its Credly verification page.' },
   { k: ['diginexai', 'company', 'build'], a: 'DigiNexAI builds connected AI systems in four layers — ASSIST (grounded assistants), FLOW (automation with human override), ETHERA (data intelligence), SYNAPSE (connected dashboards). diginexai.dev' },
   { k: ['stack', 'tech', 'language', 'code', 'next'], a: 'TypeScript / Next.js / Tailwind, Python, Node.js, Java, C/C++. 30 public repos at github.com/anandgeorgejohny — Eurovina is the flagship Next.js build.' },
   { k: ['experience', 'years', 'career', 'background'], a: '10+ years since 2016: VFS Global → ATS → Forty Travels → Cox & Kings → DM Immigration (14 branches) → Global Axis transformation lead → DigiNexAI builder. MBA + B.Com (Computer Applications).' },
@@ -209,6 +222,7 @@ export default function Home() {
   const [repoId, setRepoId] = useState(PROJECTS[0].id);
   const [commitIdx, setCommitIdx] = useState(JOURNEY.length - 1);
   const [cFilter, setCFilter] = useState('All');
+  const [showTrophies, setShowTrophies] = useState(false);
   const [demoId, setDemoId] = useState<string | null>(null);
   const [playingDemo, setPlayingDemo] = useState<string | null>(null);
   const demoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
@@ -301,7 +315,7 @@ export default function Home() {
   const projects = PROJECTS.filter((p) => pFilter === 'All' || p.cats.includes(pFilter));
   const repo = PROJECTS.find((p) => p.id === repoId) ?? PROJECTS[0];
   const commit = JOURNEY[commitIdx];
-  const creds = CREDS.filter((c) => cFilter === 'All' || c.cat === cFilter);
+  const badges = CREDLY_BADGES.filter((b) => cFilter === 'All' || b.group === cFilter);
   const hash = (i: number) => ((i + 3) * 2654435761 % 0xfffffff).toString(16).padStart(7, '0').slice(0, 7);
 
   const head = (title: string, lede: string) => (
@@ -330,7 +344,7 @@ export default function Home() {
             </span>
           </header>
           <main className="cine-main" id="main">
-            <CinematicStory onEnterLive={() => chooseMode('live')} />
+            <CinematicStory onEnterLive={() => chooseMode('live')} onEnterSecurity={() => { setMod('security'); chooseMode('live'); }} />
           </main>
         </>
       )}
@@ -645,7 +659,7 @@ export default function Home() {
 
             {mod === 'security' && (
               <section aria-label="Security operations centre">
-                {head('SECURITY.SOC', 'Threat-surface view of verified credentials — every shield below is checkable on Credly or Google Developer. Sweep active, zero unverified claims.')}
+                {head('SECURITY.SOC', 'Demonstrated, not claimed — 20 verified Credly badges with the actual badge artwork, each linking to its public verification page, plus Microsoft Learn progress. Sweep active, zero unverified claims.')}
                 <div className="soc-grid">
                   <div className="panel radar-wrap">
                     <div className="radar" role="img" aria-label="Radar sweep animation">
@@ -659,34 +673,75 @@ export default function Home() {
                     </p>
                     <div className="soc-stats">
                       <div><b>20</b><span>credly verified</span></div>
-                      <div><b>87</b><span>google badges</span></div>
-                      <div><b>0</b><span>unverified claims</span></div>
+                      <div><b>{MS_LEARN.badges}</b><span>ms learn badges</span></div>
+                      <div><b>{MS_LEARN.trophies}</b><span>learn trophies</span></div>
                     </div>
                   </div>
-                  <div>
-                    <div className="filters" role="group" aria-label="Filter credentials">
-                      {CRED_FILTERS.map((f) => (
-                        <button key={f} className={cFilter === f ? 'on' : ''} onClick={() => setCFilter(f)}>--{f.toLowerCase().replace(/ /g, '-')}</button>
-                      ))}
+
+                  <div className="panel mslearn" aria-label="Microsoft Learn progress">
+                    <div className="panel-head"><Cpu size={15} className="green" /> microsoft-learn · agm-dev
+                      <span className="spacer">learning paths &amp; modules — not certifications</span></div>
+                    <div className="mslearn-top">
+                      <div className="xp-ring" role="img"
+                        aria-label={`Microsoft Learn Level ${MS_LEARN.level}, ${MS_LEARN.xp.toLocaleString()} of ${MS_LEARN.xpForNextLevel.toLocaleString()} XP`}
+                        style={{ background: `conic-gradient(var(--green) ${(MS_LEARN.xp / MS_LEARN.xpForNextLevel) * 360}deg, rgba(57,201,90,.14) 0deg)` }}>
+                        <div className="xp-ring-inner"><b>{MS_LEARN.level}</b><span>LEVEL</span></div>
+                      </div>
+                      <div className="mslearn-meta">
+                        <p className="mslearn-xp">{MS_LEARN.xp.toLocaleString()} <span>/ {MS_LEARN.xpForNextLevel.toLocaleString()} XP</span></p>
+                        <div className="xp-bar" role="progressbar" aria-valuenow={MS_LEARN.xp} aria-valuemin={0} aria-valuemax={MS_LEARN.xpForNextLevel} aria-label="XP progress to next level">
+                          <span style={{ width: `${(MS_LEARN.xp / MS_LEARN.xpForNextLevel) * 100}%` }} />
+                        </div>
+                        <div className="soc-stats" style={{ marginTop: '.9rem' }}>
+                          <div><b>{MS_LEARN.badges}</b><span>module badges</span></div>
+                          <div><b>{MS_LEARN.trophies}</b><span>path trophies</span></div>
+                          <div><b>{MS_LEARN.level}</b><span>learn level</span></div>
+                        </div>
+                      </div>
                     </div>
-                    <div className="shield-grid">
-                      {creds.map((c) => (
-                        <a className="panel shield" key={c.name} href={LINKS.credly} target="_blank" rel="noreferrer">
-                          <Shield size={20} />
-                          <div className="s-cat" style={{ marginTop: '.5rem' }}>{c.cat}</div>
-                          <h3>{c.name}</h3>
-                          <p>{c.issuer} · {c.date}</p>
-                          <span className="s-verify">✓ verified — check ↗</span>
-                        </a>
-                      ))}
-                    </div>
+                    <button className="trophy-toggle" onClick={() => setShowTrophies(!showTrophies)} aria-expanded={showTrophies}>
+                      {showTrophies ? '▾' : '▸'} {MS_LEARN.trophies} learning-path trophies
+                    </button>
+                    {showTrophies && (
+                      <ul className="trophy-list">
+                        {MS_LEARN.trophyList.map((t) => (
+                          <li key={t.name}><span className="green">🏆</span> {t.name} <span className="t-date">{t.date}</span></li>
+                        ))}
+                      </ul>
+                    )}
+                    <a className="s-verify" href={MS_LEARN.profileUrl} target="_blank" rel="noreferrer">verify on Microsoft Learn ↗</a>
                   </div>
                 </div>
+
+                <div className="badge-wall-head">
+                  <h3 className="mono">$ ls credly/badges <span className="green">— 20 verified badges</span></h3>
+                  <a href={CREDLY_PROFILE_URL} target="_blank" rel="noreferrer">full Credly profile ↗</a>
+                </div>
+                <div className="filters" role="group" aria-label="Filter badges by issuer">
+                  {CREDLY_FILTERS.map((f) => (
+                    <button key={f} className={cFilter === f ? 'on' : ''} onClick={() => setCFilter(f)}>
+                      --{f.toLowerCase().replace(/ /g, '-')}{f === 'All' ? ` (${CREDLY_BADGES.length})` : ` (${CREDLY_BADGES.filter((b) => b.group === f).length})`}
+                    </button>
+                  ))}
+                </div>
+                <div className="badge-wall">
+                  {badges.map((b) => (
+                    <a className="panel badge-card" key={b.name} href={b.verifyUrl} target="_blank" rel="noreferrer"
+                      aria-label={`${b.name}, issued by ${b.issuer} on ${b.issued}. Verify on Credly`}>
+                      <span className="badge-img"><BadgeImg badge={b} /></span>
+                      <span className="s-cat">{b.issuer}</span>
+                      <h4>{b.name}</h4>
+                      <p>Issued {b.issued}{b.expiry ? ` · expires ${b.expiry}` : ''}</p>
+                      <span className="s-verify">✓ verify on Credly ↗</span>
+                    </a>
+                  ))}
+                </div>
+
                 <div className="logticker" aria-label="Credential verification log stream">
                   <div className="lt-head"><Activity size={14} className="green" /> /var/log/credentials.log — tail -f</div>
                   <div className="lt-track">
-                    {[...CREDS, ...CREDS].map((c, i) => (
-                      <span key={i}><span className="ok">[OK]</span> {c.issuer.toLowerCase().replace(/ /g, '-')} :: {c.name} <span className="warn">· {c.date}</span></span>
+                    {[...CREDLY_BADGES, ...CREDLY_BADGES].map((b, i) => (
+                      <span key={i}><span className="ok">[OK]</span> {b.issuer.toLowerCase().replace(/ /g, '-')} :: {b.name} <span className="warn">· {b.issued}</span></span>
                     ))}
                   </div>
                 </div>

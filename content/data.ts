@@ -13,7 +13,7 @@ export const STATS = [
   { value: 15, suffix: '%', label: 'Human error reduced' },
   { value: 30, suffix: '', label: 'Public GitHub repos' },
   { value: 87, suffix: '', label: 'Google Dev badges' },
-  { value: 20, suffix: '', label: 'Credly credentials' },
+  { value: 20, suffix: '', label: 'Credly badges' },
 ];
 
 export const MARQUEE = ['TypeScript','Next.js','Python','Node.js','Azure AI','Google Cloud','Databricks','Agentic Workflows','RAG','Prompt Engineering','Six Sigma DMAIC','Cybersecurity','Tailwind CSS','BigQuery ML','Hugging Face'];
