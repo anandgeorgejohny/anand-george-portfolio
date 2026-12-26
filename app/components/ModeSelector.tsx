@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Clapperboard, Play } from 'lucide-react';
+import { SelectorCredentialStrip } from './CredentialShowcase';
 
 export type Mode = 'live' | 'cinematic';
 
@@ -77,6 +78,11 @@ export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void
             <figcaption><span className="rec">● REC</span> OPERATOR · IDENTITY VERIFIED ✓</figcaption>
           </motion.figure>
         </div>
+
+        <motion.div initial={reduced ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1.08, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
+          <SelectorCredentialStrip />
+        </motion.div>
 
         <div className="portals">
           <motion.button ref={liveRef} type="button"

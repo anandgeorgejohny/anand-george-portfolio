@@ -9,6 +9,7 @@ import {
 import { EMAIL, LINKS, STATS, MARQUEE, LAYERS, PROJECTS, PROJECT_FILTERS, DEMOS, JOURNEY } from '@/content/data';
 import { CREDLY_BADGES, CREDLY_FILTERS, CREDLY_PROFILE_URL, MS_LEARN, type CredlyBadge } from '@/content/credentials';
 import OpsSimulation from './components/OpsSimulation';
+import { VerifiedCredentials } from './components/CredentialShowcase';
 import CinematicStory from './components/CinematicStory';
 import ModeSelector, { type Mode } from './components/ModeSelector';
 
@@ -315,7 +316,7 @@ export default function Home() {
   const projects = PROJECTS.filter((p) => pFilter === 'All' || p.cats.includes(pFilter));
   const repo = PROJECTS.find((p) => p.id === repoId) ?? PROJECTS[0];
   const commit = JOURNEY[commitIdx];
-  const badges = CREDLY_BADGES.filter((b) => cFilter === 'All' || b.group === cFilter);
+  const badges = CREDLY_BADGES.filter((b) => cFilter === 'All' || b.group === cFilter).sort((a, b) => a.rank - b.rank);
   const hash = (i: number) => ((i + 3) * 2654435761 % 0xfffffff).toString(16).padStart(7, '0').slice(0, 7);
 
   const head = (title: string, lede: string) => (
@@ -441,6 +442,7 @@ export default function Home() {
                     </figcaption>
                   </figure>
                 </div>
+                <VerifiedCredentials onViewAll={() => go('security')} />
                 <OpsSimulation />
                 <div className="terminal-row">
                   <IdentityTerminal />
@@ -714,7 +716,7 @@ export default function Home() {
                 </div>
 
                 <div className="badge-wall-head">
-                  <h3 className="mono">$ ls credly/badges <span className="green">— 20 verified badges</span></h3>
+                  <h3 className="mono">$ ls credly/badges <span className="green">— 20 verified badges, ranked by value</span></h3>
                   <a href={CREDLY_PROFILE_URL} target="_blank" rel="noreferrer">full Credly profile ↗</a>
                 </div>
                 <div className="filters" role="group" aria-label="Filter badges by issuer">
@@ -727,7 +729,8 @@ export default function Home() {
                 <div className="badge-wall">
                   {badges.map((b) => (
                     <a className="panel badge-card" key={b.name} href={b.verifyUrl} target="_blank" rel="noreferrer"
-                      aria-label={`${b.name}, issued by ${b.issuer} on ${b.issued}. Verify on Credly`}>
+                      aria-label={`Rank ${b.rank} by value: ${b.name}, issued by ${b.issuer} on ${b.issued}. Verify on Credly`}>
+                      <span className="cred-rank mono">#{b.rank}</span>
                       <span className="badge-img"><BadgeImg badge={b} /></span>
                       <span className="s-cat">{b.issuer}</span>
                       <h4>{b.name}</h4>
@@ -740,7 +743,7 @@ export default function Home() {
                 <div className="logticker" aria-label="Credential verification log stream">
                   <div className="lt-head"><Activity size={14} className="green" /> /var/log/credentials.log — tail -f</div>
                   <div className="lt-track">
-                    {[...CREDLY_BADGES, ...CREDLY_BADGES].map((b, i) => (
+                    {[...[...CREDLY_BADGES].sort((a, b) => a.rank - b.rank), ...[...CREDLY_BADGES].sort((a, b) => a.rank - b.rank)].map((b, i) => (
                       <span key={i}><span className="ok">[OK]</span> {b.issuer.toLowerCase().replace(/ /g, '-')} :: {b.name} <span className="warn">· {b.issued}</span></span>
                     ))}
                   </div>

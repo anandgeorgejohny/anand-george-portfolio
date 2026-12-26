@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
 import { ArrowRight, Check, Copy, Download, Play } from 'lucide-react';
 import { DEMOS, EMAIL, LAYERS, LINKS } from '@/content/data';
-import { CREDLY_BADGES, MS_LEARN } from '@/content/credentials';
+import { MS_LEARN, TOP_CREDLY_BADGES } from '@/content/credentials';
+import { BadgeArt, CinematicCredentialStrip } from './CredentialShowcase';
 
 /* ============================================================
    CINEMATIC STORY — scroll the journey. 2016 → intelligence.
@@ -147,7 +148,8 @@ export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnt
               first rule of regulated operations: <b>accuracy is not a KPI. It is the product.</b>
             </p>
           </Reveal>
-          <Reveal delay={0.3}><p className="cine-scroll-hint">scroll the journey ↓</p></Reveal>
+          <Reveal delay={0.3}><CinematicCredentialStrip onInspect={onEnterSecurity} /></Reveal>
+          <Reveal delay={0.38}><p className="cine-scroll-hint">scroll the journey ↓</p></Reveal>
         </div>
       </section>
 
@@ -260,16 +262,11 @@ export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnt
           </div>
           <Reveal delay={0.2}>
             <div className="cine-badge-strip" aria-label="Verified credential badges">
-              {['OPSWAT ICIP', 'Harness Security Testing Orchestration Practitioner', 'Databricks DevOps Essentials for Data Engineers', 'LFS118 Introduction to MCP', 'LFS147 Introduction to AI Governance', 'Introduction to Cybersecurity', 'Harness Continuous Delivery & GitOps Practitioner', 'LFS184 Introduction to Kubernetes']
-                .map((name) => CREDLY_BADGES.find((b) => b.name === name))
-                .filter(Boolean)
-                .map((b) => (
-                  <a key={b!.name} className="cine-badge" href={b!.verifyUrl} target="_blank" rel="noreferrer"
-                    aria-label={`${b!.name} — verify on Credly`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={b!.imageUrl} alt={`${b!.name} badge`} width={84} height={84} loading="lazy" decoding="async"
-                      onError={(e) => { const el = e.currentTarget; if (el.src !== b!.imageFallbackUrl) el.src = b!.imageFallbackUrl; }} />
-                    <span>{b!.issuer}</span>
+              {TOP_CREDLY_BADGES.map((b) => (
+                  <a key={b.rank} className="cine-badge" href={b.verifyUrl} target="_blank" rel="noreferrer"
+                    aria-label={`${b.name} — verify on Credly`}>
+                    <BadgeArt badge={b} size={84} />
+                    <span>#{b.rank} {b.issuer}</span>
                   </a>
                 ))}
             </div>
