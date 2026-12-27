@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Building2, Clapperboard, Play } from 'lucide-react';
 import { SelectorCredentialStrip } from './CredentialShowcase';
-import { CharacterPose, NLogoChip } from './Character';
+import { NLogoChip } from './Character';
+import NexusCharacter3D from './NexusCharacter3D';
 
 export type Mode = 'live' | 'cinematic' | 'world';
 const MODE_ORDER: Mode[] = ['live', 'cinematic', 'world'];
@@ -84,7 +85,7 @@ export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void
             transition={{ delay: 0.5, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
             <Image src="/images/hero.webp" alt="Portrait of Anand George" width={540} height={675} priority />
             <span className="corner c-tl" /><span className="corner c-tr" /><span className="corner c-bl" /><span className="corner c-br" />
-            <CharacterPose pose="wave" className="selector-mascot" sizes="118px" />
+            <NexusCharacter3D pose="wave" fallbackPose="wave" className="selector-mascot-3d" hint="drag me · tap me" />
             <figcaption><span className="rec">● REC</span> OPERATOR · IDENTITY VERIFIED ✓</figcaption>
           </motion.figure>
         </div>

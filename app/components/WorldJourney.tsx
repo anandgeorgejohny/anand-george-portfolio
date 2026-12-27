@@ -1,6 +1,6 @@
 'use client';
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import {
   motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform,
 } from 'motion/react';
@@ -11,6 +11,7 @@ import { DEMOS, EMAIL, JOURNEY, LAYERS, LINKS, type Demo } from '@/content/data'
 import { CREDLY_BADGES_BY_VALUE, MS_LEARN } from '@/content/credentials';
 import { BadgeArt } from './CredentialShowcase';
 import { CharacterPose, type Pose } from './Character';
+import NexusCharacter3D, { type NexusPose } from './NexusCharacter3D';
 
 type Props = {
   onEnterLive: () => void;
@@ -28,6 +29,9 @@ const STOPS = [
 ] as const;
 
 const STOP_POSES: Pose[] = ['wave', 'inspect', 'tablet', 'keyboard', 'side', 'standing'];
+/* 3D pose per stop: wave hello, inspect the vault, type at System HQ + Projects,
+   idle on the Journey Line, celebrate at the Contact Gate. Walk overrides between. */
+const STOP_POSES_3D: NexusPose[] = ['wave', 'inspect', 'typing', 'typing', 'idle', 'celebrate'];
 
 /* Deterministic pseudo-random so SSR/CSR markup matches. */
 const rand = (seed: number) => {
@@ -53,20 +57,21 @@ function travelling(p: number) {
   return seg - Math.floor(seg) > 0.42;
 }
 
-/* ---------- DigiNexAI character: real poses crossfading per stop ---------- */
-function CharacterTraveller({ active, walking, facing }: { active: number; walking: boolean; facing: 1 | -1 }) {
+/* ---------- DigiNexAI character: real-time 3D traveller (flat art fallback) ---------- */
+function CharacterTraveller({ active, walking, facing, speedRef }: {
+  active: number; walking: boolean; facing: 1 | -1;
+  speedRef: MutableRefObject<number>;
+}) {
   return (
     <div className={`char-traveller ${walking ? 'walking' : 'idle'}`}>
-      <div className="char-traveller-flip" style={{ transform: undefined }}>
-        <div style={{ position: 'absolute', inset: 0, transform: `scaleX(${facing})`, transition: 'transform .35s ease' }}>
-          {STOP_POSES.map((pose, i) => (
-            <span key={pose} className={`char-pose ${active === i ? 'on' : ''}`} aria-hidden={active !== i}>
-              <CharacterPose pose={pose} priority={i === 0} sizes="(max-width: 820px) 92px, 168px" />
-            </span>
-          ))}
-        </div>
-      </div>
-      <span className="operator-shadow" aria-hidden="true" />
+      <NexusCharacter3D
+        pose={walking ? 'walk' : STOP_POSES_3D[active]}
+        fallbackPose={walking ? 'side' : STOP_POSES[active]}
+        facing={facing}
+        speedRef={speedRef}
+        className="world-nexus"
+        label="3D NEXUS character walking the rooftops — drag to rotate, tap to say hi"
+      />
     </div>
   );
 }
@@ -308,6 +313,7 @@ export default function WorldJourney(props: Props) {
   const [walking, setWalking] = useState(false);
   const [facing, setFacing] = useState<1 | -1>(1);
   const prevP = useRef(0);
+  const speedRef = useRef(0);
   const walkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { scrollYProgress } = useScroll({ target: trackRef, offset: ['start start', 'end end'] });
@@ -330,6 +336,8 @@ export default function WorldJourney(props: Props) {
     setActive((cur) => (cur === next ? cur : next));
     const delta = p - prevP.current;
     if (Math.abs(delta) > 0.0004) setFacing(delta > 0 ? 1 : -1);
+    // scroll velocity -> 3D walk-cycle speed
+    speedRef.current = Math.min(2.2, Math.abs(delta) * 230);
     prevP.current = p;
     if (travelling(p) && Math.abs(delta) > 0.0002) {
       setWalking(true);
@@ -393,7 +401,7 @@ export default function WorldJourney(props: Props) {
 
         {/* character */}
         <motion.div className="world-character" style={{ x: charShift }}>
-          <CharacterTraveller active={active} walking={walking} facing={facing} />
+          <CharacterTraveller active={active} walking={walking} facing={facing} speedRef={speedRef} />
         </motion.div>
 
         {/* journey timeline */}
