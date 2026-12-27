@@ -946,3 +946,65 @@ footer{border-top:1px solid var(--line);margin-top:3.5rem;padding-top:1.4rem;dis
   .operator svg,.operator .op-limb{animation:none!important}
   .world-card,.world-card-body{transition:none}
 }
+
+/* ===== DigiNexAI character assets ===== */
+.char-frame{position:relative;display:block;overflow:hidden;border-radius:22px;
+  border:1px solid rgba(57,201,90,.45);background:#0a0d10;
+  box-shadow:0 0 0 1px rgba(0,0,0,.6),0 18px 44px rgba(0,0,0,.55),0 0 34px rgba(57,201,90,.22)}
+.char-frame img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block;
+  -webkit-mask-image:radial-gradient(ellipse 96% 92% at 50% 44%,#000 76%,rgba(0,0,0,.55) 92%,transparent 100%);
+  mask-image:radial-gradient(ellipse 96% 92% at 50% 44%,#000 76%,rgba(0,0,0,.55) 92%,transparent 100%)}
+.char-frame::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(180deg,transparent 62%,rgba(5,8,10,.55));box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 0 42px rgba(57,201,90,.14)}
+.n-logo-chip{display:inline-flex;flex:none;align-items:center;justify-content:center;border-radius:9px;
+  background:linear-gradient(145deg,#ffffff,#e8ecef);border:1px solid rgba(57,201,90,.55);
+  box-shadow:0 4px 16px rgba(0,0,0,.45),0 0 18px rgba(57,201,90,.25);overflow:hidden;vertical-align:middle}
+.n-logo-chip img{width:88%;height:88%;object-fit:contain;display:block;mix-blend-mode:multiply}
+.logo .n-logo-chip{margin-right:.5rem}
+.selector-eyebrow{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.selector-mascot{position:absolute;left:-34px;bottom:34px;width:118px;aspect-ratio:607/1080;z-index:3;
+  transform:rotate(-3deg);animation:char-float 3.6s ease-in-out infinite}
+.portal-preview .wp-side{position:absolute;right:7%;bottom:0;height:112%;width:auto;object-fit:contain;
+  filter:drop-shadow(0 10px 18px rgba(0,0,0,.6));
+  -webkit-mask-image:linear-gradient(180deg,#000 78%,transparent 99%);mask-image:linear-gradient(180deg,#000 78%,transparent 99%)}
+.hero-mascot{position:absolute;left:-30px;bottom:44px;width:104px;aspect-ratio:607/1080;z-index:4;
+  transform:rotate(-3deg);animation:char-float 3.6s ease-in-out infinite}
+@keyframes char-float{50%{transform:rotate(-1deg) translateY(-7px)}}
+.soc-mascot{width:112px;aspect-ratio:607/1080;margin:0 auto .4rem}
+.agent-avatar{width:44px;height:44px;flex:none;border-radius:12px}
+.agent-avatar img{object-position:center 12%}
+.cine-char{width:min(230px,52vw);aspect-ratio:607/1080}
+.cine-chaos .cine-char{position:absolute;right:5vw;bottom:6vh;width:min(210px,44vw);opacity:.96;z-index:1}
+.cine-system-char{float:right;width:min(200px,46vw);margin:0 0 1rem 1.6rem}
+.cine-finale-char{position:absolute;right:24vw;bottom:5vh;width:min(190px,40vw);z-index:2}
+.cine-finale-logo{display:flex;align-items:center;gap:.8rem;margin-top:1.1rem;font-family:var(--font-mono);
+  font-size:.78rem;letter-spacing:.14em;color:var(--muted)}
+/* world traveller: real character poses crossfading per stop */
+.world-character{width:clamp(104px,12vw,168px)}
+.char-traveller{position:relative;aspect-ratio:607/1080}
+.char-traveller .char-pose{position:absolute;inset:0;opacity:0;transform:translateY(8px) scale(.97);
+  transition:opacity .55s ease,transform .55s ease;pointer-events:none}
+.char-traveller .char-pose.on{opacity:1;transform:none}
+.char-traveller .char-frame{width:100%;height:100%;border-radius:26px}
+.char-traveller-flip{position:absolute;inset:0;transition:transform .35s ease}
+.char-traveller.walking .char-traveller-flip{animation:char-walk .38s ease-in-out infinite alternate}
+.char-traveller.idle .char-traveller-flip{animation:char-breathe 2.8s ease-in-out infinite}
+@keyframes char-walk{from{transform:translateY(0) rotate(-1.6deg)}to{transform:translateY(-9px) rotate(1.6deg)}}
+@keyframes char-breathe{50%{transform:translateY(-3px)}}
+.world-static-hero .char-frame{width:132px;aspect-ratio:607/1080;margin-top:1.6rem}
+@media(max-width:820px){
+  .selector-mascot{left:-8px;bottom:30px;width:82px}
+  .hero-mascot{left:-8px;bottom:40px;width:76px}
+  .world-character{width:92px}
+  .cine-chaos .cine-char{right:1rem;bottom:3vh;width:128px;opacity:.85}
+  .cine-system-char{float:none;margin:0 0 1.2rem;width:150px}
+  .cine-finale-char{right:1rem;bottom:3vh;width:118px;opacity:.92}
+  .soc-mascot{width:88px}
+}
+@media(prefers-reduced-motion:reduce){
+  .selector-mascot,.hero-mascot,.char-traveller-flip{animation:none!important}
+  .char-traveller .char-pose{transition:none}
+}
+.selector-portrait{overflow:visible}
+.selector-portrait>img{border-radius:14px}
+.feed{overflow:visible}

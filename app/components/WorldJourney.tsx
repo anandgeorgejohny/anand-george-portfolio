@@ -10,6 +10,7 @@ import {
 import { DEMOS, EMAIL, JOURNEY, LAYERS, LINKS, type Demo } from '@/content/data';
 import { CREDLY_BADGES_BY_VALUE, MS_LEARN } from '@/content/credentials';
 import { BadgeArt } from './CredentialShowcase';
+import { CharacterPose, type Pose } from './Character';
 
 type Props = {
   onEnterLive: () => void;
@@ -25,6 +26,8 @@ const STOPS = [
   { id: 'journey', label: 'Journey Line', short: 'Journey', icon: GitBranch, kicker: 'STOP 05 · 2016 → NOW' },
   { id: 'contact', label: 'Contact Gate', short: 'Contact', icon: Mail, kicker: 'STOP 06 · HUMAN ON THE OTHER SIDE' },
 ] as const;
+
+const STOP_POSES: Pose[] = ['wave', 'inspect', 'tablet', 'keyboard', 'side', 'standing'];
 
 /* Deterministic pseudo-random so SSR/CSR markup matches. */
 const rand = (seed: number) => {
@@ -50,48 +53,20 @@ function travelling(p: number) {
   return seg - Math.floor(seg) > 0.42;
 }
 
-/* ---------- stylised operator character (SVG, green hoodie + backpack) ---------- */
-function Operator({ walking, facing }: { walking: boolean; facing: 1 | -1 }) {
+/* ---------- DigiNexAI character: real poses crossfading per stop ---------- */
+function CharacterTraveller({ active, walking, facing }: { active: number; walking: boolean; facing: 1 | -1 }) {
   return (
-    <div className={`operator ${walking ? 'walking' : 'idle'}`} aria-hidden="true">
-      <div className="operator-flip" style={{ transform: `scaleX(${facing})` }}>
-        <svg viewBox="0 0 120 190" role="presentation">
-          {/* backpack */}
-          <rect x="18" y="62" width="30" height="52" rx="12" className="op-pack" />
-          <rect x="24" y="74" width="18" height="20" rx="6" className="op-pack-pocket" />
-          <circle cx="33" cy="84" r="4" className="op-logo-dot" />
-          {/* far limbs */}
-          <g className="op-limb op-arm-far">
-            <path d="M58 72 L46 104 L52 126" className="op-sleeve-far" />
-            <circle cx="53" cy="129" r="6" className="op-skin" />
-          </g>
-          <g className="op-limb op-leg-far">
-            <path d="M60 116 L52 146 L56 172" className="op-trouser-far" />
-            <path d="M50 174 h20 l4 7 H48 z" className="op-shoe" />
-          </g>
-          {/* torso: hoodie */}
-          <path d="M46 58 Q66 48 80 60 L84 112 Q64 124 46 114 Z" className="op-hoodie" />
-          <path d="M52 108 h28 l-3 14 H55 Z" className="op-hoodie-pocket" />
-          <path d="M66 62 v42" className="op-zip" />
-          <circle cx="73" cy="76" r="4.5" className="op-logo-dot" />
-          {/* head + cap */}
-          <circle cx="68" cy="38" r="19" className="op-skin" />
-          <path d="M49 36 Q52 15 72 16 Q90 17 89 34 L104 38 Q106 44 96 43 L52 42 Q47 41 49 36Z" className="op-cap" />
-          <circle cx="68" cy="24" r="4" className="op-logo-dot" />
-          <circle cx="79" cy="39" r="2.6" className="op-eye" />
-          <path d="M82 49 Q86 51 89 49" className="op-smile" />
-          {/* near limbs */}
-          <g className="op-limb op-leg-near">
-            <path d="M70 116 L80 145 L76 172" className="op-trouser" />
-            <path d="M68 174 h22 l5 7 H66 z" className="op-shoe op-shoe-near" />
-          </g>
-          <g className="op-limb op-arm-near">
-            <path d="M76 70 L90 98 L84 124" className="op-sleeve" />
-            <circle cx="83" cy="127" r="6.5" className="op-skin" />
-          </g>
-        </svg>
+    <div className={`char-traveller ${walking ? 'walking' : 'idle'}`}>
+      <div className="char-traveller-flip" style={{ transform: undefined }}>
+        <div style={{ position: 'absolute', inset: 0, transform: `scaleX(${facing})`, transition: 'transform .35s ease' }}>
+          {STOP_POSES.map((pose, i) => (
+            <span key={pose} className={`char-pose ${active === i ? 'on' : ''}`} aria-hidden={active !== i}>
+              <CharacterPose pose={pose} priority={i === 0} sizes="(max-width: 820px) 92px, 168px" />
+            </span>
+          ))}
+        </div>
       </div>
-      <span className="operator-shadow" />
+      <span className="operator-shadow" aria-hidden="true" />
     </div>
   );
 }
@@ -308,7 +283,7 @@ function WorldStatic(props: Props) {
       <div className="world-static-hero">
         <p className="mono green">// EXPLORE MY WORLD — NIGHT CITY, SIX STOPS</p>
         <h2>Scroll the city.<br /><em>Every door is open.</em></h2>
-        <Operator walking={false} facing={1} />
+        <CharacterPose pose="wave" sizes="132px" />
       </div>
       {STOPS.map((s, i) => (
         <section key={s.id} className="world-static-stop" aria-label={s.label}>
@@ -412,7 +387,7 @@ export default function WorldJourney(props: Props) {
 
         {/* character */}
         <motion.div className="world-character" style={{ x: charShift }}>
-          <Operator walking={walking} facing={facing} />
+          <CharacterTraveller active={active} walking={walking} facing={facing} />
         </motion.div>
 
         {/* journey timeline */}

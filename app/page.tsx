@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
-  Activity, ArrowUpRight, Bot, Check, Copy, Cpu, Download, ExternalLink, FileText, Folder,
+  Activity, ArrowUpRight, Check, Copy, Cpu, Download, ExternalLink, FileText, Folder,
   GitBranch, Lock, Network, Play, Plug, Repeat, Search, Send, Shield, Star, Terminal, X,
 } from 'lucide-react';
 import { EMAIL, LINKS, STATS, MARQUEE, LAYERS, PROJECTS, PROJECT_FILTERS, DEMOS, JOURNEY } from '@/content/data';
@@ -13,6 +13,7 @@ import { VerifiedCredentials } from './components/CredentialShowcase';
 import CinematicStory from './components/CinematicStory';
 import ModeSelector, { type Mode } from './components/ModeSelector';
 import WorldJourney from './components/WorldJourney';
+import { CharacterPose, NLogoChip } from './components/Character';
 
 
 /* Credly badge image with 340px -> 128px fallback */
@@ -339,7 +340,7 @@ export default function Home() {
       {view === 'cinematic' && (
         <>
           <header className="cine-bar">
-            <span className="logo">AGM<b>_DEV</b></span>
+            <span className="logo"><NLogoChip size={26} />AGM<b>_DEV</b></span>
             <span className="cine-bar-mode mono">🎬 cinematic story</span>
             <span className="cine-bar-right">
               <button className="kbd-btn" onClick={() => chooseMode('live')}>▶ live ops</button>
@@ -357,7 +358,7 @@ export default function Home() {
       {view === 'world' && (
         <>
           <header className="cine-bar">
-            <span className="logo">AGM<b>_DEV</b></span>
+            <span className="logo"><NLogoChip size={26} />AGM<b>_DEV</b></span>
             <span className="cine-bar-mode mono">🌆 explore my world</span>
             <span className="cine-bar-right">
               <button className="kbd-btn" onClick={() => chooseMode('live')}>▶ live ops</button>
@@ -380,7 +381,7 @@ export default function Home() {
       {/* IDE top bar */}
       <header className="topbar">
         <span className="tb-dots" aria-hidden="true"><i style={{ background: '#A31C1B' }} /><i style={{ background: '#e5c07b' }} /><i style={{ background: '#39C95A' }} /></span>
-        <a className="logo" href="#identity" onClick={(e) => { e.preventDefault(); go('identity'); }} aria-label="AGM_DEV home">AGM<b>_DEV</b></a>
+        <a className="logo" href="#identity" onClick={(e) => { e.preventDefault(); go('identity'); }} aria-label="AGM_DEV home"><NLogoChip size={26} />AGM<b>_DEV</b></a>
         <span className="tb-path">~/agm-dev/<b>{active.file}</b></span>
         <div className="tb-right">
           <span className="tb-item tb-hide"><GitBranch size={14} /> main*</span>
@@ -461,6 +462,7 @@ export default function Home() {
                     <Image src="/images/hero.webp" alt="Portrait of Anand George" width={540} height={675} priority />
                     <div className="scanline" aria-hidden="true" />
                     <span className="corner c-tl" /><span className="corner c-tr" /><span className="corner c-bl" /><span className="corner c-br" />
+                    <CharacterPose pose="wave" className="hero-mascot" sizes="104px" />
                     <figcaption className="feed-hud">
                       <span><span className="rec">● REC</span> CAM_01 · OPERATOR</span>
                       <span className="green">✓ IDENTITY VERIFIED · 99.2%</span>
@@ -695,6 +697,7 @@ export default function Home() {
                       <span className="blip" style={{ top: '70%', left: '68%', animationDelay: '2s' }} />
                       <span className="blip" style={{ top: '38%', left: '24%', animationDelay: '2.7s' }} />
                     </div>
+                    <CharacterPose pose="inspect" className="soc-mascot" sizes="112px" />
                     <p className="mono" style={{ fontSize: '.78rem', color: 'var(--muted)', textAlign: 'center' }}>
                       <span className="green">● SWEEP ACTIVE</span> · perimeter: credentials · anomalies: 0
                     </p>
@@ -792,7 +795,7 @@ export default function Home() {
                 {head('LAB.AI', 'Agent console — Ask AGM answers only from verified profile data, streaming token-style. Out-of-scope questions escalate to a human. That guardrail is the product.')}
                 <div className="lab-grid">
                   <div className="panel agent">
-                    <div className="panel-head"><Bot size={15} className="green" /> agm-agent · model: grounded-rag-v1
+                    <div className="panel-head"><CharacterPose pose="thinking" className="agent-avatar" sizes="44px" /> agm-agent · model: grounded-rag-v1
                       <span className="spacer">{streaming ? '● streaming…' : '● idle'}</span></div>
                     <div className="agent-msgs" ref={msgsRef} aria-live="polite">
                       {msgs.map((m, i) => (

@@ -4,6 +4,7 @@ const map = {
   'public/images': ['avatar.webp','fullbody.webp','halfbody.webp','hero.webp','og.jpg','suit.webp'],
   'public/cv': ['Anand_George_CV_Detailed.pdf','Anand_George_Resume_Brief.pdf'],
   'public/work': ['ai-conversations.jpg','ai-conversations.mp4','deals-pipeline.jpg','deals-pipeline.mp4','glass-carousel.jpg','glass-carousel.mp4','sapphire-checkout.jpg','sapphire-checkout.mp4','wallet-cards.jpg','wallet-cards.mp4'],
+  'public/character': ['wave.webp','stressed.webp','thinking.webp','side.webp','inspect.webp','tablet.webp','keyboard.webp','standing.webp','diginexai-n-logo.png'],
 };
 for (const [dir, files] of Object.entries(map)) {
   mkdirSync(dir, { recursive: true });

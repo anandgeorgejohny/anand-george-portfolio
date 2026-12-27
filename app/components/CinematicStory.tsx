@@ -6,6 +6,7 @@ import { ArrowRight, Check, Copy, Download, Play } from 'lucide-react';
 import { DEMOS, EMAIL, LAYERS, LINKS } from '@/content/data';
 import { MS_LEARN, TOP_CREDLY_BADGES } from '@/content/credentials';
 import { BadgeArt, CinematicCredentialStrip } from './CredentialShowcase';
+import { CharacterPose, NLogoChip } from './Character';
 
 /* ============================================================
    CINEMATIC STORY — scroll the journey. 2016 → intelligence.
@@ -181,6 +182,7 @@ export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnt
             }}>{w}</span>
           ))}
         </div>
+        <CharacterPose pose="stressed" className="cine-char" sizes="(max-width: 820px) 128px, 210px" />
         <div className="cine-inner">
           <Reveal><p className="cine-kicker crimson">CHAPTER 03 · THE CHAOS</p></Reveal>
           <Reveal delay={0.1}><h2 className="cine-h">The system was<br /><em className="crimson">people + paper.</em></h2></Reveal>
@@ -220,6 +222,7 @@ export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnt
         <div className="cine-inner">
           <Reveal><p className="cine-kicker">CHAPTER 05 · THE SYSTEM · DIGINEXAI</p></Reveal>
           <Reveal delay={0.1}><h2 className="cine-h">Four layers.<br /><em>One intelligence.</em></h2></Reveal>
+          <Reveal delay={0.15}><CharacterPose pose="tablet" className="cine-char cine-system-char" sizes="(max-width: 820px) 150px, 200px" /></Reveal>
           <div className="cine-layers">
             {LAYERS.map((l, i) => (
               <Reveal key={l.id} delay={0.12 * i}>
@@ -285,6 +288,7 @@ export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnt
 
       {/* Finale */}
       <section className="cine-chapter cine-finale" data-chapter={6} aria-label="Finale">
+        <CharacterPose pose="standing" className="cine-char cine-finale-char" sizes="(max-width: 820px) 118px, 190px" />
         <div className="cine-finale-media" aria-hidden="true">
           <Image src="/images/hero.webp" alt="" width={540} height={675} />
         </div>
@@ -294,6 +298,7 @@ export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnt
             <h2 className="cine-h cine-h-xl">ANAND<br /><span className="outline">GEORGE</span></h2>
           </Reveal>
           <Reveal delay={0.2}><p className="cine-tagline">Built to <em>think</em>. Designed to <em>execute</em>. Engineered to <em>scale</em>.</p></Reveal>
+          <Reveal delay={0.25}><p className="cine-finale-logo"><NLogoChip size={44} /> DIGINEXAI · BUILT BY ANAND GEORGE</p></Reveal>
           <Reveal delay={0.3}>
             <div className="cta-row">
               <a className="btn" href="/cv/Anand_George_Resume_Brief.pdf" download><Download size={15} /> resume_brief.pdf</a>

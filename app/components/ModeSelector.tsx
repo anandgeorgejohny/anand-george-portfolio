@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Building2, Clapperboard, Play } from 'lucide-react';
 import { SelectorCredentialStrip } from './CredentialShowcase';
+import { CharacterPose, NLogoChip } from './Character';
 
 export type Mode = 'live' | 'cinematic' | 'world';
 const MODE_ORDER: Mode[] = ['live', 'cinematic', 'world'];
@@ -58,7 +59,7 @@ export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void
       <div className="selector-inner">
         <motion.p className="selector-eyebrow"
           initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}>
-          AGM_DEV · DUBAI, UAE · <span className="green">● systems nominal</span>
+          <NLogoChip size={30} /> AGM_DEV · DIGINEXAI · DUBAI, UAE · <span className="green">● systems nominal</span>
         </motion.p>
 
         <div className="selector-hero">
@@ -83,6 +84,7 @@ export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void
             transition={{ delay: 0.5, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
             <Image src="/images/hero.webp" alt="Portrait of Anand George" width={540} height={675} priority />
             <span className="corner c-tl" /><span className="corner c-tr" /><span className="corner c-bl" /><span className="corner c-br" />
+            <CharacterPose pose="wave" className="selector-mascot" sizes="118px" />
             <figcaption><span className="rec">● REC</span> OPERATOR · IDENTITY VERIFIED ✓</figcaption>
           </motion.figure>
         </div>
@@ -145,7 +147,7 @@ export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void
                   <i key={i} style={{ height: `${h}%` }} />
                 ))}
               </span>
-              <span className="wp-char" />
+              <Image src="/character/side.webp" alt="" width={607} height={1080} className="wp-side" sizes="120px" />
             </span>
             <span className="portal-body">
               <span className="portal-tag"><Building2 size={13} /> MODE 03 · NIGHT CITY</span>
