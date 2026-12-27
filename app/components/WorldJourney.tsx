@@ -1,6 +1,6 @@
 'use client';
 import Image from 'next/image';
-import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform,
 } from 'motion/react';
@@ -11,7 +11,7 @@ import { DEMOS, EMAIL, JOURNEY, LAYERS, LINKS, type Demo } from '@/content/data'
 import { CREDLY_BADGES_BY_VALUE, MS_LEARN } from '@/content/credentials';
 import { BadgeArt } from './CredentialShowcase';
 import { CharacterPose, type Pose } from './Character';
-import NexusCharacter3D, { type NexusPose } from './NexusCharacter3D';
+import NexusVideo from './NexusVideo';
 
 type Props = {
   onEnterLive: () => void;
@@ -28,11 +28,9 @@ const STOPS = [
   { id: 'contact', label: 'Contact Gate', short: 'Contact', icon: Mail, kicker: 'STOP 06 · HUMAN ON THE OTHER SIDE' },
 ] as const;
 
-/* flat cutout fallback per stop (3D is primary) */
+/* cutout pose per stop — shown as his little hologram buddy at each building
+   while the realistic animated NEXUS (video) is the traveller himself. */
 const STOP_POSES: Pose[] = ['wave', 'inspect', 'keyboard', 'keyboard', 'walk', 'shy'];
-/* 3D pose per stop: wave hello, inspect the vault, type at System HQ + Projects,
-   idle on the Journey Line, celebrate at the Contact Gate. Walk overrides between. */
-const STOP_POSES_3D: NexusPose[] = ['wave', 'inspect', 'typing', 'typing', 'idle', 'celebrate'];
 
 /* Deterministic pseudo-random so SSR/CSR markup matches. */
 const rand = (seed: number) => {
@@ -58,21 +56,30 @@ function travelling(p: number) {
   return seg - Math.floor(seg) > 0.42;
 }
 
-/* ---------- DigiNexAI character: real-time 3D traveller (flat art fallback) ---------- */
-function CharacterTraveller({ active, walking, facing, speedRef }: {
+/* ---------- NEXUS traveller: realistic animated video at each stop,
+   cut-walk sprite while travelling between buildings (crossfade).
+   The video is never mirrored (his N logo must not flip) — he leans
+   toward travel direction instead. ---------- */
+function CharacterTraveller({ active, walking, facing }: {
   active: number; walking: boolean; facing: 1 | -1;
-  speedRef: MutableRefObject<number>;
 }) {
   return (
-    <div className={`char-traveller ${walking ? 'walking' : 'idle'}`}>
-      <NexusCharacter3D
-        pose={walking ? 'walk' : STOP_POSES_3D[active]}
-        fallbackPose={walking ? 'walk' : STOP_POSES[active]}
-        facing={facing}
-        speedRef={speedRef}
-        className="world-nexus"
-        label="3D NEXUS character walking the rooftops — drag to rotate, tap to say hi"
-      />
+    <div className={`char-traveller ${walking ? 'walking' : 'idle'} ${facing === 1 ? 'face-right' : 'face-left'}`}>
+      <span className="operator-shadow" aria-hidden="true" />
+      <NexusVideo active={!walking} className="world-traveller-video"
+        label="Animated NEXUS character on the rooftop" />
+      <span className={`world-traveller-run ${walking ? 'on' : ''}`} aria-hidden="true"
+        style={{ transform: `scaleX(${-facing})` }}>
+        <CharacterPose pose="walk" sizes="180px" />
+      </span>
+      {/* pose hologram per stop: wave / inspect / keyboard / walk / shy */}
+      <span className={`world-pose-holo ${walking ? '' : 'on'}`} aria-hidden="true">
+        {STOP_POSES.map((pose, i) => (
+          <span key={pose + i} className={`world-pose-mini ${active === i ? 'on' : ''}`}>
+            <CharacterPose pose={pose} sizes="84px" />
+          </span>
+        ))}
+      </span>
     </div>
   );
 }
@@ -314,7 +321,6 @@ export default function WorldJourney(props: Props) {
   const [walking, setWalking] = useState(false);
   const [facing, setFacing] = useState<1 | -1>(1);
   const prevP = useRef(0);
-  const speedRef = useRef(0);
   const walkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { scrollYProgress } = useScroll({ target: trackRef, offset: ['start start', 'end end'] });
@@ -337,8 +343,6 @@ export default function WorldJourney(props: Props) {
     setActive((cur) => (cur === next ? cur : next));
     const delta = p - prevP.current;
     if (Math.abs(delta) > 0.0004) setFacing(delta > 0 ? 1 : -1);
-    // scroll velocity -> 3D walk-cycle speed
-    speedRef.current = Math.min(2.2, Math.abs(delta) * 230);
     prevP.current = p;
     if (travelling(p) && Math.abs(delta) > 0.0002) {
       setWalking(true);
@@ -402,7 +406,7 @@ export default function WorldJourney(props: Props) {
 
         {/* character */}
         <motion.div className="world-character" style={{ x: charShift }}>
-          <CharacterTraveller active={active} walking={walking} facing={facing} speedRef={speedRef} />
+          <CharacterTraveller active={active} walking={walking} facing={facing} />
         </motion.div>
 
         {/* journey timeline */}

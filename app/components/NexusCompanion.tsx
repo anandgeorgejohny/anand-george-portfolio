@@ -2,10 +2,12 @@
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { POSES, type Pose } from './Character';
+import NexusVideo from './NexusVideo';
 
-/* Global persistent NEXUS companion — sprite cutouts (no second WebGL
-   context; the 3D character stays in selector/world). He runs with your
-   scroll, jumps on flicks, waves when idle, and offers contextual tips. */
+/* Global persistent NEXUS companion — realistic animated video when idle/
+   excited, cutout sprites for scroll run/jump/skid and tap reactions
+   (crossfaded). He runs with your scroll, jumps on flicks, and offers
+   contextual tips in every mode. */
 
 type State = 'idle' | 'run' | 'jump' | 'skid' | 'wave' | 'shy';
 const SPRITE: Record<State, Pose> = {
@@ -212,6 +214,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   }
 
   const pose = SPRITE[state];
+  const videoActive = state === 'idle' || state === 'wave';
   return (
     <div
       ref={rootRef}
@@ -251,10 +254,12 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
                 width={POSES[p].w}
                 height={POSES[p].h}
                 sizes="120px"
-                className={p === pose ? 'on' : ''}
+                className={p === pose && !videoActive ? 'on' : ''}
                 priority={p === 'side'}
               />
             ))}
+            <NexusVideo active={videoActive} className="nc-video"
+              label="Animated NEXUS companion" />
           </span>
         </span>
       </button>

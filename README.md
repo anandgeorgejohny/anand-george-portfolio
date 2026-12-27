@@ -11,12 +11,13 @@
   Identity Tower → Credentials Vault (value-ranked badges) → System HQ → Projects District (demo videos) →
   Journey Line → Contact Gate, with a journey timeline to jump between stops.
 Choice is remembered (localStorage), deep-linkable, switchable anytime; reduced-motion fallbacks included.
-- **🤖 3D NEXUS character** (v4.1): real-time Three.js model of the DigiNexAI robot (procedural geometry,
-  clearcoat helmet, glowing cyan visor, hoodie + N emblem, backpack) on the selector and travelling the World
-  rooftops. Poses: idle / wave / walk (scroll-speed driven) / thinking / inspect (hologram magnifier) /
-  typing (hologram keyboard) / celebrate. Drag to rotate with inertia, tap for jump + heart eyes + spark
-  burst, head/eyes follow the pointer, blinking visor. Three.js is dynamic-imported (not in first paint);
-  flat character artwork is the placeholder and the fallback for reduced-motion / no-WebGL / low-power.
+- **🤖 Animated NEXUS character**: realistic excited-loop video of the exact DigiNexAI robot design
+  (edge-masked into the scene, no frame) on the selector (tap him), travelling the World rooftops
+  (cut-walk sprite between buildings, pose hologram at each stop), and as the persistent companion in
+  every mode — idle/excited on video, scroll run/jump/skid and tap reactions as cutout sprites.
+  Poster still for reduced-motion / Data Saver; pauses offscreen or when the tab is hidden.
+  (The earlier procedural Three.js model remains in `app/components/NexusCharacter3D.tsx`, unused —
+  three.js no longer loads.)
 
 ## Modules (keys 1–7, ⌘K palette, hash-routed)
 | File | Module | Interaction |
