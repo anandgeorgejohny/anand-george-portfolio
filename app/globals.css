@@ -1008,3 +1008,40 @@ footer{border-top:1px solid var(--line);margin-top:3.5rem;padding-top:1.4rem;dis
 .selector-portrait{overflow:visible}
 .selector-portrait>img{border-radius:14px}
 .feed{overflow:visible}
+
+/* ===== Anand's new photos (2026-12-27) ===== */
+.cine-home-media{width:min(520px,56vw);top:5%}
+.cine-home-media img{border-radius:18px;object-fit:cover;aspect-ratio:4/5;object-position:center 38%;
+  box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.cine-chaos-media{position:absolute;right:0;top:0;bottom:0;width:min(440px,58vw);z-index:0;opacity:.58;pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 52%);mask-image:linear-gradient(90deg,transparent,#000 52%)}
+.cine-chaos-media img{width:100%;height:100%;object-fit:cover;object-position:center 22%;display:block}
+.cine-proof-photo-wrap{float:right;margin:-4.6rem 0 1rem 2rem}
+.cine-proof-photo{width:min(300px,40vw);border:1px solid var(--line2);border-radius:16px;overflow:hidden;
+  background:#101010;box-shadow:0 24px 60px rgba(0,0,0,.5);transform:rotate(1.6deg)}
+.cine-proof-photo img{width:100%;height:230px;object-fit:cover;object-position:center 24%;display:block}
+.cine-proof-photo figcaption{font-size:.68rem;letter-spacing:.14em;color:var(--muted);padding:.55rem .8rem}
+.cine-demos{clear:both}
+.cine-finale-media{opacity:.62}
+.cine-finale-media img{object-position:center 14%;filter:grayscale(1) contrast(1.05)}
+.world-identity-photo{object-position:center 16%!important}
+.world-journey-photo{position:relative;border:1px solid rgba(57,201,90,.35);border-radius:13px;overflow:hidden;margin-bottom:.9rem;background:#100c08}
+.world-journey-photo img{width:100%;height:112px;object-fit:cover;object-position:center 42%;display:block}
+.world-journey-photo figcaption{position:absolute;left:.7rem;bottom:.55rem;font-size:.62rem;letter-spacing:.13em;
+  color:#f3e2c7;text-shadow:0 2px 12px rgba(0,0,0,.9)}
+.operator-photos{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-top:.2rem}
+.operator-photos figure{border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:#0d0d0d}
+.operator-photos img{width:100%;height:118px;object-fit:cover;object-position:center 20%;display:block}
+.operator-photos figcaption{font-size:.62rem;letter-spacing:.13em;color:var(--faint);padding:.42rem .65rem}
+@media(max-width:820px){
+  .cine-home-media{width:82vw;opacity:.36}
+  .cine-chaos-media{width:72vw;opacity:.34}
+  .cine-proof-photo-wrap{float:none;margin:1.4rem 0 0}
+  .cine-proof-photo{width:min(230px,64vw);transform:none}
+  .cine-proof-photo img{height:170px}
+  .world-journey-photo img{height:92px}
+  .operator-photos img{height:104px}
+}
+@media(prefers-reduced-motion:reduce){
+  .cine-proof-photo{transform:none}
+}

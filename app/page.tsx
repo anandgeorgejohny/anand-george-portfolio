@@ -480,6 +480,16 @@ export default function Home() {
                       Automation prepares, routes and synthesises — accountable humans sign off.
                       That gate you just used? That is the whole DigiNexAI thesis, running.
                     </p>
+                    <div className="operator-photos" aria-label="Photos of Anand George">
+                      <figure>
+                        <Image src="/images/sunglasses.webp" alt="Anand George in a white shirt and sunglasses" width={900} height={961} loading="lazy" sizes="(max-width: 1080px) 42vw, 180px" />
+                        <figcaption className="mono">daylight mode</figcaption>
+                      </figure>
+                      <figure>
+                        <Image src="/images/bw-portrait.webp" alt="Black-and-white studio portrait of Anand George" width={384} height={688} loading="lazy" sizes="(max-width: 1080px) 42vw, 180px" />
+                        <figcaption className="mono">studio portrait</figcaption>
+                      </figure>
+                    </div>
                     <button className="btn btn-ghost btn-sm" onClick={() => chooseMode('cinematic')}>
                       🎬 prefer the story? cinematic mode
                     </button>

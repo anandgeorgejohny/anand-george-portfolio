@@ -160,7 +160,7 @@ function DemoThumb({ demo }: { demo: Demo }) {
 function StopContent({ index, onEnterLive, onEnterWork, onEnterSecurity }: { index: number } & Props) {
   if (index === 0) return (
     <div className="world-identity">
-      <Image src="/images/avatar.webp" alt="Portrait of Anand George" width={160} height={160} />
+      <Image className="world-identity-photo" src="/images/bw-portrait.webp" alt="Black-and-white studio portrait of Anand George" width={384} height={688} loading="lazy" sizes="112px" />
       <div>
         <h3>Anand George</h3>
         <p className="world-role">AI &amp; Automation Developer · Operations Transformation Lead · DigiNexAI</p>
@@ -206,6 +206,11 @@ function StopContent({ index, onEnterLive, onEnterWork, onEnterSecurity }: { ind
     </div>
   );
   if (index === 4) return (
+    <>
+    <figure className="world-journey-photo">
+      <Image src="/images/couch-warm.webp" alt="Anand George resting on a couch under a warm lamp" width={896} height={1171} loading="lazy" sizes="(max-width: 820px) 86vw, 460px" />
+      <figcaption className="mono">between chapters · operator, off the floor</figcaption>
+    </figure>
     <ol className="world-journey">
       {JOURNEY.map((j) => (
         <li key={j.year + j.role}>
@@ -214,6 +219,7 @@ function StopContent({ index, onEnterLive, onEnterWork, onEnterSecurity }: { ind
         </li>
       ))}
     </ol>
+    </>
   );
   return (
     <div>

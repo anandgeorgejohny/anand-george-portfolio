@@ -136,9 +136,9 @@ export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnt
 
       {/* Ch.1 — 2016 */}
       <section className="cine-chapter" data-chapter={0} aria-label="Chapter 1: 2016 beginnings">
-        <motion.div className="cine-hero-media" style={{ y: heroY }} aria-hidden="true">
-          <Image src="/images/fullbody.webp" alt="" width={514} height={768} priority />
-        </motion.div>
+        <motion.figure className="cine-hero-media cine-home-media" style={{ y: heroY }}>
+          <Image src="/images/couch-warm.webp" alt="Anand George in profile, resting on a couch under a warm lamp" width={896} height={1171} priority sizes="(max-width: 720px) 78vw, 480px" />
+        </motion.figure>
         <div className="cine-inner">
           <Reveal><p className="cine-kicker">CHAPTER 01 · 2016 · KERALA → DUBAI</p></Reveal>
           <Reveal delay={0.1}><h2 className="cine-h">Where operations<br />are <em>unforgiving.</em></h2></Reveal>
@@ -173,6 +173,9 @@ export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnt
 
       {/* Ch.3 — The Chaos */}
       <section className="cine-chapter cine-chaos" data-chapter={2} aria-label="Chapter 3: the chaos">
+        <figure className="cine-chaos-media">
+          <Image src="/images/red-profile.webp" alt="Anand George in profile lit by crimson light" width={384} height={672} loading="lazy" sizes="(max-width: 720px) 62vw, 420px" />
+        </figure>
         <div className="chaos-field" aria-hidden="true">
           {CHAOS_WORDS.map((w, i) => (
             <span key={w} className="chaos-word" style={{
@@ -245,6 +248,12 @@ export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnt
         <div className="cine-inner cine-wide">
           <Reveal><p className="cine-kicker">CHAPTER 06 · THE PROOF</p></Reveal>
           <Reveal delay={0.1}><h2 className="cine-h">Don&apos;t take<br />his word. <em>Watch.</em></h2></Reveal>
+          <Reveal delay={0.16} className="cine-proof-photo-wrap">
+            <figure className="cine-proof-photo">
+              <Image src="/images/sunglasses.webp" alt="Anand George in a white shirt and sunglasses, wearing a steel watch" width={900} height={961} loading="lazy" sizes="(max-width: 720px) 190px, 300px" />
+              <figcaption className="mono">operator, daylight mode</figcaption>
+            </figure>
+          </Reveal>
           <div className="cine-demos">
             {DEMOS.map((d, i) => (
               <Reveal key={d.id} delay={0.08 * i}>
@@ -289,9 +298,9 @@ export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnt
       {/* Finale */}
       <section className="cine-chapter cine-finale" data-chapter={6} aria-label="Finale">
         <CharacterPose pose="standing" className="cine-char cine-finale-char" sizes="(max-width: 820px) 118px, 190px" />
-        <div className="cine-finale-media" aria-hidden="true">
-          <Image src="/images/hero.webp" alt="" width={540} height={675} />
-        </div>
+        <figure className="cine-finale-media">
+          <Image src="/images/bw-portrait.webp" alt="Black-and-white studio portrait of Anand George" width={384} height={688} loading="lazy" sizes="(max-width: 720px) 60vw, 520px" />
+        </figure>
         <div className="cine-inner">
           <Reveal><p className="cine-kicker">FINALE · DUBAI, UAE</p></Reveal>
           <Reveal delay={0.1}>
