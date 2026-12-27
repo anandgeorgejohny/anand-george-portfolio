@@ -22,8 +22,8 @@ type Props = {
 };
 
 const FLAT_FOR: Record<NexusPose, FlatPose> = {
-  idle: 'standing', wave: 'wave', walk: 'side', thinking: 'thinking',
-  inspect: 'inspect', typing: 'keyboard', celebrate: 'wave',
+  idle: 'side', wave: 'wave', walk: 'walk', thinking: 'confused',
+  inspect: 'inspect', typing: 'keyboard', celebrate: 'shy',
 };
 
 /* Joint-space pose targets. Sign conventions (arm/leg hang along -Y):
@@ -177,8 +177,8 @@ export default function NexusCharacter3D({
         scene.environmentIntensity = 0.5;
 
         const camera = new THREE.PerspectiveCamera(30, 0.72, 0.1, 60);
-        camera.position.set(0, 1.72, 7.1);
-        camera.lookAt(0, 1.52, 0);
+        camera.position.set(0, 1.8, 7.7);
+        camera.lookAt(0, 1.6, 0);
 
         /* studio lighting: warm key, aurora rim, crimson accent, cyan fill */
         const key = new THREE.DirectionalLight(0xfff1dd, 3.2);
@@ -503,8 +503,8 @@ export default function NexusCharacter3D({
 
           // gentle camera breathing / lean toward cursor
           camera.position.x = look.x * 0.22;
-          camera.position.y = 1.72 - look.y * 0.14;
-          camera.lookAt(0, 1.52, 0);
+          camera.position.y = 1.8 - look.y * 0.14;
+          camera.lookAt(0, 1.6, 0);
 
           renderer.render(scene, camera);
           if (firstFrame) {
@@ -569,8 +569,8 @@ export default function NexusCharacter3D({
           className="nexus3d-placeholder"
           src={POSES[flat].src}
           alt=""
-          width={607}
-          height={1080}
+          width={POSES[flat].w}
+          height={POSES[flat].h}
           sizes="(max-width: 820px) 40vw, 240px"
           priority={flat === 'wave'}
         />

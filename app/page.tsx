@@ -14,6 +14,7 @@ import CinematicStory from './components/CinematicStory';
 import ModeSelector, { type Mode } from './components/ModeSelector';
 import WorldJourney from './components/WorldJourney';
 import { CharacterPose, NLogoChip } from './components/Character';
+import NexusCompanion from './components/NexusCompanion';
 
 
 /* Credly badge image with 340px -> 128px fallback */
@@ -805,7 +806,7 @@ export default function Home() {
                 {head('LAB.AI', 'Agent console — Ask AGM answers only from verified profile data, streaming token-style. Out-of-scope questions escalate to a human. That guardrail is the product.')}
                 <div className="lab-grid">
                   <div className="panel agent">
-                    <div className="panel-head"><CharacterPose pose="thinking" className="agent-avatar" sizes="44px" /> agm-agent · model: grounded-rag-v1
+                    <div className="panel-head"><CharacterPose pose="confused" className="agent-avatar" sizes="44px" /> agm-agent · model: grounded-rag-v1
                       <span className="spacer">{streaming ? '● streaming…' : '● idle'}</span></div>
                     <div className="agent-msgs" ref={msgsRef} aria-live="polite">
                       {msgs.map((m, i) => (
@@ -936,6 +937,24 @@ export default function Home() {
       </footer>
 
       </>)}
+
+      {/* global NEXUS companion: runs/jumps with scroll in every mode */}
+      <NexusCompanion
+        mode={view}
+        contextKey={`${view}:${mod}`}
+        tip={
+          view === 'selector' ? 'Pick a mode! Keys 1 · 2 · 3 🎮'
+          : view === 'cinematic' ? 'Scroll the film 🎬'
+          : view === 'world' ? 'Scroll — I’ll walk the rooftops 🌆'
+          : mod === 'security' ? '20 verified badges! 🏅'
+          : mod === 'connect' ? 'Say hello 👋'
+          : mod === 'work' ? 'Watch the demos ▶'
+          : mod === 'lab' ? 'Ask me anything 🤖'
+          : mod === 'system' ? 'ASSIST · FLOW · ETHERA · SYNAPSE ⚡'
+          : mod === 'journey' ? '2016 → now 📈'
+          : 'I ran the operations. Now I build the intelligence.'
+        }
+      />
 
       <AnimatePresence>
         {demo && (

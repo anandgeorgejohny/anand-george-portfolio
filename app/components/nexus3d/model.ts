@@ -216,8 +216,8 @@ export function buildNexus(): NexusRig {
     knee.position.y = -0.48;
     hip.add(knee);
     // knee pad
-    const pad = mesh(new THREE.SphereGeometry(0.135, 20, 14), armorMat, 0, -0.02, 0.1);
-    pad.scale.set(1, 1.1, 0.55);
+    const pad = mesh(new THREE.SphereGeometry(0.155, 20, 14), armorMat, 0, -0.02, 0.11);
+    pad.scale.set(1.05, 1.18, 0.6);
     knee.add(pad);
     const shin = mesh(new THREE.CapsuleGeometry(0.145, 0.26, 6, 14), fabricDark, 0, -0.22, 0);
     knee.add(shin);
@@ -291,12 +291,12 @@ export function buildNexus(): NexusRig {
     torso.add(tip);
   }
   // hood resting behind neck
-  const hood = mesh(new THREE.TorusGeometry(0.3, 0.13, 12, 24), fabricDark, 0, 0.74, -0.14);
+  const hood = mesh(new THREE.TorusGeometry(0.33, 0.15, 12, 24), fabricDark, 0, 0.74, -0.15);
   hood.rotation.x = Math.PI / 2.4;
-  hood.scale.set(1.15, 1, 1);
+  hood.scale.set(1.2, 1.05, 1);
   torso.add(hood);
   // chest armor plate under open hoodie
-  const plate = mesh(roundedBox(0.4, 0.44, 0.1, 0.05), armorMat, 0, 0.42, 0.3);
+  const plate = mesh(roundedBox(0.47, 0.52, 0.1, 0.05), armorMat, 0, 0.42, 0.3);
   plate.rotation.x = -0.06;
   torso.add(plate);
   // glowing N emblem
@@ -305,8 +305,8 @@ export function buildNexus(): NexusRig {
     map: emblemTex, transparent: true, emissive: 0xffffff, emissiveMap: emblemTex,
     emissiveIntensity: 0.85, roughness: 0.35, metalness: 0.3,
   }));
-  const emblem = new THREE.Mesh(track(new THREE.PlaneGeometry(0.34, 0.34)), emblemMat);
-  emblem.position.set(0, 0.44, 0.358);
+  const emblem = new THREE.Mesh(track(new THREE.PlaneGeometry(0.43, 0.43)), emblemMat);
+  emblem.position.set(0, 0.44, 0.362);
   emblem.rotation.x = -0.06;
   torso.add(emblem);
   // small N on left chest of hoodie
@@ -385,7 +385,8 @@ export function buildNexus(): NexusRig {
 
   /* ---------- head / helmet ---------- */
   const head = new THREE.Group();
-  head.position.y = 0.86;
+  head.position.y = 0.84;
+  head.scale.setScalar(1.1); // larger chibi head proportion, like the reference
   torso.add(head);
   const neck = mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.18, 16), armorMat, 0, -0.08, 0);
   head.add(neck);
@@ -422,10 +423,10 @@ export function buildNexus(): NexusRig {
   head.add(brow);
 
   // crescent eyes (happy arc like the reference)
-  const eyeGeo = track(new THREE.TorusGeometry(0.105, 0.037, 12, 28, Math.PI * 0.92));
+  const eyeGeo = track(new THREE.TorusGeometry(0.128, 0.043, 12, 28, Math.PI * 0.95));
   const mkEye = (side: 1 | -1) => {
     const eye = new THREE.Mesh(eyeGeo, eyeMat);
-    eye.position.set(0.21 * side, 0.42, 0.545);
+    eye.position.set(0.23 * side, 0.42, 0.545);
     eye.rotation.z = Math.PI * 0.04;
     eye.rotation.y = 0.32 * side;
     head.add(eye);
@@ -441,8 +442,8 @@ export function buildNexus(): NexusRig {
       blending: THREE.AdditiveBlending, depthWrite: false,
     }));
     const s = new THREE.Sprite(mat);
-    s.position.set(0.21 * side, 0.46, 0.58);
-    s.scale.set(0.52, 0.4, 1);
+    s.position.set(0.23 * side, 0.46, 0.58);
+    s.scale.set(0.6, 0.45, 1);
     head.add(s);
     return s;
   };
@@ -455,7 +456,7 @@ export function buildNexus(): NexusRig {
       map: heartTex, transparent: true, opacity: 0, depthWrite: false,
     }));
     const s = new THREE.Sprite(mat);
-    s.position.set(0.21 * side, 0.46, 0.6);
+    s.position.set(0.23 * side, 0.46, 0.6);
     s.scale.set(0.001, 0.001, 1);
     head.add(s);
     return s;
@@ -464,7 +465,7 @@ export function buildNexus(): NexusRig {
   const heartR = mkHeart(1);
 
   // forehead N badge
-  const forehead = new THREE.Mesh(track(new THREE.PlaneGeometry(0.17, 0.17)), emblemMat);
+  const forehead = new THREE.Mesh(track(new THREE.PlaneGeometry(0.2, 0.2)), emblemMat);
   forehead.position.set(0, 0.82, 0.5);
   forehead.rotation.x = -0.42;
   head.add(forehead);
@@ -472,8 +473,8 @@ export function buildNexus(): NexusRig {
   // fin ears (bat-like blades) via extruded shape
   const finShape = new THREE.Shape();
   finShape.moveTo(0, 0);
-  finShape.quadraticCurveTo(0.05, 0.42, 0.16, 0.72);
-  finShape.quadraticCurveTo(0.2, 0.4, 0.3, 0.06);
+  finShape.quadraticCurveTo(0.04, 0.55, 0.15, 0.95);
+  finShape.quadraticCurveTo(0.21, 0.52, 0.31, 0.06);
   finShape.quadraticCurveTo(0.14, -0.04, 0, 0);
   const finGeo = track(new THREE.ExtrudeGeometry(finShape, {
     depth: 0.045, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2,
@@ -486,26 +487,26 @@ export function buildNexus(): NexusRig {
     fin.rotation.y = 0.5 * s;
     if (s < 0) fin.scale.x = -1;
     head.add(fin);
-    const finEdge = mesh(new THREE.BoxGeometry(0.02, 0.5, 0.02), cyanStripMat, 0.55 * s, 1.02, -0.02);
+    const finEdge = mesh(new THREE.BoxGeometry(0.02, 0.7, 0.02), cyanStripMat, 0.57 * s, 1.14, -0.02);
     finEdge.rotation.z = -0.3 * s;
     head.add(finEdge);
   }
 
   // headphones: band + ear cups with cyan rings
-  const band = mesh(new THREE.TorusGeometry(0.64, 0.055, 10, 40, Math.PI), armorMat, 0, 0.46, 0);
+  const band = mesh(new THREE.TorusGeometry(0.67, 0.06, 10, 40, Math.PI), armorMat, 0, 0.46, 0);
   band.scale.set(1, 1.02, 1);
   head.add(band);
   for (const s of [-1, 1]) {
-    const cup = mesh(new THREE.CylinderGeometry(0.21, 0.23, 0.16, 28), helmetMat, 0.63 * s, 0.42, 0);
+    const cup = mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.18, 28), helmetMat, 0.66 * s, 0.42, 0);
     cup.rotation.z = Math.PI / 2;
     head.add(cup);
-    const cushion = mesh(new THREE.TorusGeometry(0.155, 0.045, 10, 28), rubberMat, 0.58 * s, 0.42, 0);
+    const cushion = mesh(new THREE.TorusGeometry(0.18, 0.05, 10, 28), rubberMat, 0.6 * s, 0.42, 0);
     cushion.rotation.y = Math.PI / 2;
     head.add(cushion);
-    const ring = mesh(new THREE.TorusGeometry(0.19, 0.018, 8, 32), cyanStripMat, 0.715 * s, 0.42, 0);
+    const ring = mesh(new THREE.TorusGeometry(0.218, 0.02, 8, 32), cyanStripMat, 0.748 * s, 0.42, 0);
     ring.rotation.y = Math.PI / 2;
     head.add(ring);
-    const hub = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 20), metalMat, 0.72 * s, 0.42, 0);
+    const hub = mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 20), metalMat, 0.755 * s, 0.42, 0);
     hub.rotation.z = Math.PI / 2;
     head.add(hub);
   }

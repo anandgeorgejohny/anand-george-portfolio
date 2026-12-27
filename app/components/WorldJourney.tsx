@@ -28,7 +28,8 @@ const STOPS = [
   { id: 'contact', label: 'Contact Gate', short: 'Contact', icon: Mail, kicker: 'STOP 06 · HUMAN ON THE OTHER SIDE' },
 ] as const;
 
-const STOP_POSES: Pose[] = ['wave', 'inspect', 'tablet', 'keyboard', 'side', 'standing'];
+/* flat cutout fallback per stop (3D is primary) */
+const STOP_POSES: Pose[] = ['wave', 'inspect', 'keyboard', 'keyboard', 'walk', 'shy'];
 /* 3D pose per stop: wave hello, inspect the vault, type at System HQ + Projects,
    idle on the Journey Line, celebrate at the Contact Gate. Walk overrides between. */
 const STOP_POSES_3D: NexusPose[] = ['wave', 'inspect', 'typing', 'typing', 'idle', 'celebrate'];
@@ -66,7 +67,7 @@ function CharacterTraveller({ active, walking, facing, speedRef }: {
     <div className={`char-traveller ${walking ? 'walking' : 'idle'}`}>
       <NexusCharacter3D
         pose={walking ? 'walk' : STOP_POSES_3D[active]}
-        fallbackPose={walking ? 'side' : STOP_POSES[active]}
+        fallbackPose={walking ? 'walk' : STOP_POSES[active]}
         facing={facing}
         speedRef={speedRef}
         className="world-nexus"

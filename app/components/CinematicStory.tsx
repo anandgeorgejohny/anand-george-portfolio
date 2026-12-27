@@ -225,7 +225,7 @@ export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnt
         <div className="cine-inner">
           <Reveal><p className="cine-kicker">CHAPTER 05 · THE SYSTEM · DIGINEXAI</p></Reveal>
           <Reveal delay={0.1}><h2 className="cine-h">Four layers.<br /><em>One intelligence.</em></h2></Reveal>
-          <Reveal delay={0.15}><CharacterPose pose="tablet" className="cine-char cine-system-char" sizes="(max-width: 820px) 150px, 200px" /></Reveal>
+          <Reveal delay={0.15}><CharacterPose pose="keyboard" className="cine-char cine-system-char" sizes="(max-width: 820px) 150px, 200px" /></Reveal>
           <div className="cine-layers">
             {LAYERS.map((l, i) => (
               <Reveal key={l.id} delay={0.12 * i}>
@@ -297,7 +297,7 @@ export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnt
 
       {/* Finale */}
       <section className="cine-chapter cine-finale" data-chapter={6} aria-label="Finale">
-        <CharacterPose pose="standing" className="cine-char cine-finale-char" sizes="(max-width: 820px) 118px, 190px" />
+        <CharacterPose pose="bubble" className="cine-char cine-finale-char" sizes="(max-width: 820px) 118px, 190px" />
         <figure className="cine-finale-media">
           <Image src="/images/bw-portrait.webp" alt="Black-and-white studio portrait of Anand George" width={384} height={688} loading="lazy" sizes="(max-width: 720px) 60vw, 520px" />
         </figure>

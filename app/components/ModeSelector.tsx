@@ -148,7 +148,7 @@ export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void
                   <i key={i} style={{ height: `${h}%` }} />
                 ))}
               </span>
-              <Image src="/character/side.webp" alt="" width={607} height={1080} className="wp-side" sizes="120px" />
+              <Image src="/character/cut-walk.webp" alt="" width={441} height={960} className="wp-side" sizes="120px" />
             </span>
             <span className="portal-body">
               <span className="portal-tag"><Building2 size={13} /> MODE 03 · NIGHT CITY</span>
