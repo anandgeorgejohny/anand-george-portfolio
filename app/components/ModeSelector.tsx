@@ -2,10 +2,11 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, Clapperboard, Play } from 'lucide-react';
+import { ArrowRight, Building2, Clapperboard, Play } from 'lucide-react';
 import { SelectorCredentialStrip } from './CredentialShowcase';
 
-export type Mode = 'live' | 'cinematic';
+export type Mode = 'live' | 'cinematic' | 'world';
+const MODE_ORDER: Mode[] = ['live', 'cinematic', 'world'];
 
 const MINI_CASES = [
   '#4821 · DXB · visa application → FLOW',
@@ -19,16 +20,23 @@ const MINI_CASES = [
 export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void }) {
   const reduced = useReducedMotion();
   const [focus, setFocus] = useState<Mode>('live');
-  const liveRef = useRef<HTMLButtonElement>(null);
-  const cineRef = useRef<HTMLButtonElement>(null);
+  const portalRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  useEffect(() => { liveRef.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => { portalRefs.current[0]?.focus({ preventScroll: true }); }, []);
   useEffect(() => {
+    const move = (dir: 1 | -1) => {
+      setFocus((cur) => {
+        const next = MODE_ORDER[(MODE_ORDER.indexOf(cur) + dir + MODE_ORDER.length) % MODE_ORDER.length];
+        portalRefs.current[MODE_ORDER.indexOf(next)]?.focus();
+        return next;
+      });
+    };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === '1') onChoose('live');
       else if (e.key === '2') onChoose('cinematic');
-      else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); setFocus('cinematic'); cineRef.current?.focus(); }
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); setFocus('live'); liveRef.current?.focus(); }
+      else if (e.key === '3') onChoose('world');
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -85,7 +93,7 @@ export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void
         </motion.div>
 
         <div className="portals">
-          <motion.button ref={liveRef} type="button"
+          <motion.button ref={(el) => { portalRefs.current[0] = el; }} type="button"
             className={`portal portal-live ${focus === 'live' ? 'focused' : ''}`}
             onMouseEnter={() => setFocus('live')} onFocus={() => setFocus('live')}
             onClick={() => onChoose('live')}
@@ -105,7 +113,7 @@ export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void
             </span>
           </motion.button>
 
-          <motion.button ref={cineRef} type="button"
+          <motion.button ref={(el) => { portalRefs.current[1] = el; }} type="button"
             className={`portal portal-cine ${focus === 'cinematic' ? 'focused' : ''}`}
             onMouseEnter={() => setFocus('cinematic')} onFocus={() => setFocus('cinematic')}
             onClick={() => onChoose('cinematic')}
@@ -122,9 +130,33 @@ export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void
               <span className="portal-cta">enter <ArrowRight size={15} /> <kbd>2</kbd></span>
             </span>
           </motion.button>
+
+          <motion.button ref={(el) => { portalRefs.current[2] = el; }} type="button"
+            className={`portal portal-world ${focus === 'world' ? 'focused' : ''}`}
+            onMouseEnter={() => setFocus('world')} onFocus={() => setFocus('world')}
+            onClick={() => onChoose('world')}
+            initial={reduced ? false : { opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 1.41, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+            aria-label="Enter Explore My World night-city journey">
+            <span className="portal-preview world-preview" aria-hidden="true">
+              <span className="wp-moon" />
+              <span className="wp-city">
+                {[52, 78, 44, 92, 60, 84, 48, 70, 56].map((h, i) => (
+                  <i key={i} style={{ height: `${h}%` }} />
+                ))}
+              </span>
+              <span className="wp-char" />
+            </span>
+            <span className="portal-body">
+              <span className="portal-tag"><Building2 size={13} /> MODE 03 · NIGHT CITY</span>
+              <span className="portal-title">🌆 EXPLORE MY WORLD</span>
+              <span className="portal-desc">Scroll the city. The character walks the rooftops and opens every door — identity, credentials, system, projects, journey, contact.</span>
+              <span className="portal-cta">enter <ArrowRight size={15} /> <kbd>3</kbd></span>
+            </span>
+          </motion.button>
         </div>
 
-        <p className="selector-hint mono">← → select · enter ↵ open · keys 1 / 2 · your choice is remembered</p>
+        <p className="selector-hint mono">← → select · enter ↵ open · keys 1 / 2 / 3 · your choice is remembered</p>
       </div>
     </div>
   );

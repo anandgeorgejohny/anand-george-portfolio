@@ -1,11 +1,15 @@
-# AGM_DEV — Live Ops × Cinematic Story (Portfolio v3)
+# AGM_DEV — Live Ops × Cinematic Story × Explore My World (Portfolio v4)
 
-**Concept:** Two experiences behind a cinematic mode selector — *"I ran the operations. Now I build the intelligence."*
+**Concept:** Three experiences behind a cinematic mode selector — *"I ran the operations. Now I build the intelligence."*
 - **▶ Live Ops Simulation** (`?mode=live`): kinetic ANAND GEORGE hero + a real-time operations floor —
   cases stream from 14 GCC branches through ASSIST → FLOW → ETHERA → HUMAN GATE (visitor approves/escalates) →
   SYNAPSE, with inject-chaos surge, live metrics and ops log — inside the Neural Operations Console modules below.
 - **🎬 Cinematic Story** (`?mode=cinematic`): full-screen scroll chapters 2016 → 14-branch network map →
   the chaos → DMAIC turn (−15% error) → ASSIST/FLOW/ETHERA/SYNAPSE → demo proof → finale.
+- **🌆 Explore My World** (`?mode=world`): scroll-driven night-city journey — a stylised operator character
+  walks the rooftops (walk cycle, parallax skyline, lit windows) and opens each building's card in turn:
+  Identity Tower → Credentials Vault (value-ranked badges) → System HQ → Projects District (demo videos) →
+  Journey Line → Contact Gate, with a journey timeline to jump between stops.
 Choice is remembered (localStorage), deep-linkable, switchable anytime; reduced-motion fallbacks included.
 
 ## Modules (keys 1–7, ⌘K palette, hash-routed)
@@ -48,7 +52,7 @@ Add custom domain in Project → Settings → Domains, then update `metadataBase
 ```
 app/layout.tsx     SEO, fonts, JSON-LD
 app/page.tsx       Mode routing + console shell + all 7 modules
-app/components/    ModeSelector · OpsSimulation · CinematicStory
+app/components/    ModeSelector · OpsSimulation · CinematicStory · WorldJourney · CredentialShowcase
 app/globals.css    Console design system
 content/data.ts    ← Edit content here: projects, journey, credentials, layers, stats
 public/images/     hero / suit / halfbody / fullbody / avatar / og

@@ -12,6 +12,7 @@ import OpsSimulation from './components/OpsSimulation';
 import { VerifiedCredentials } from './components/CredentialShowcase';
 import CinematicStory from './components/CinematicStory';
 import ModeSelector, { type Mode } from './components/ModeSelector';
+import WorldJourney from './components/WorldJourney';
 
 
 /* Credly badge image with 340px -> 128px fallback */
@@ -247,8 +248,8 @@ export default function Home() {
     if (MODULES.some((m) => m.id === h)) setMod(h);
     const q = new URLSearchParams(location.search).get('mode');
     const stored = localStorage.getItem('agm-mode');
-    if (q === 'live' || q === 'cinematic') setView(q);
-    else if (stored === 'live' || stored === 'cinematic') setView(stored);
+    if (q === 'live' || q === 'cinematic' || q === 'world') setView(q);
+    else if (stored === 'live' || stored === 'cinematic' || stored === 'world') setView(stored);
   }, []);
   const chooseMode = useCallback((m: Mode) => {
     setView(m);
@@ -281,6 +282,7 @@ export default function Home() {
     { label: 'play work/demos showcase', run: () => go('work') },
     { label: 'switch mode: live ops simulation', run: () => { chooseMode('live'); setPalette(false); } },
     { label: 'switch mode: cinematic story', run: () => { chooseMode('cinematic'); setPalette(false); } },
+    { label: 'switch mode: explore my world', run: () => { chooseMode('world'); setPalette(false); } },
     { label: 'switch mode: back to selector', run: () => { showSelector(); setPalette(false); } },
     { label: 'copy email address', run: () => { copy(EMAIL, 'email'); setPalette(false); } },
     { label: 'download brief resume.pdf', run: () => { window.open('/cv/Anand_George_Resume_Brief.pdf'); setPalette(false); } },
@@ -341,11 +343,34 @@ export default function Home() {
             <span className="cine-bar-mode mono">🎬 cinematic story</span>
             <span className="cine-bar-right">
               <button className="kbd-btn" onClick={() => chooseMode('live')}>▶ live ops</button>
+              <button className="kbd-btn" onClick={() => chooseMode('world')}>🌆 explore world</button>
               <button className="kbd-btn" onClick={showSelector}><Repeat size={13} /> switch mode</button>
             </span>
           </header>
           <main className="cine-main" id="main">
             <CinematicStory onEnterLive={() => chooseMode('live')} onEnterSecurity={() => { setMod('security'); chooseMode('live'); }} />
+          </main>
+        </>
+      )}
+
+
+      {view === 'world' && (
+        <>
+          <header className="cine-bar">
+            <span className="logo">AGM<b>_DEV</b></span>
+            <span className="cine-bar-mode mono">🌆 explore my world</span>
+            <span className="cine-bar-right">
+              <button className="kbd-btn" onClick={() => chooseMode('live')}>▶ live ops</button>
+              <button className="kbd-btn" onClick={() => chooseMode('cinematic')}>🎬 cinematic</button>
+              <button className="kbd-btn" onClick={showSelector}><Repeat size={13} /> switch mode</button>
+            </span>
+          </header>
+          <main className="cine-main" id="main">
+            <WorldJourney
+              onEnterLive={() => chooseMode('live')}
+              onEnterWork={() => { setMod('work'); chooseMode('live'); }}
+              onEnterSecurity={() => { setMod('security'); chooseMode('live'); }}
+            />
           </main>
         </>
       )}
