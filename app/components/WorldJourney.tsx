@@ -63,8 +63,18 @@ function travelling(p: number) {
 function CharacterTraveller({ active, walking, facing }: {
   active: number; walking: boolean; facing: 1 | -1;
 }) {
+  /* arrival hop + sparkle burst each time a new stop opens */
+  const [arrived, setArrived] = useState(false);
+  const firstStop = useRef(true);
+  useEffect(() => {
+    if (firstStop.current) { firstStop.current = false; return; }
+    setArrived(true);
+    const t = setTimeout(() => setArrived(false), 820);
+    return () => clearTimeout(t);
+  }, [active]);
   return (
-    <div className={`char-traveller ${walking ? 'walking' : 'idle'} ${facing === 1 ? 'face-right' : 'face-left'}`}>
+    <div className={`char-traveller ${walking ? 'walking' : 'idle'} ${facing === 1 ? 'face-right' : 'face-left'} ${arrived ? 'arrived' : ''}`}>
+      {arrived && <span className="world-arrive-fx" aria-hidden="true"><i>✨</i><i>⚡</i><i>✨</i></span>}
       <span className="operator-shadow" aria-hidden="true" />
       <NexusVideo active={!walking} className="world-traveller-video"
         label="Animated NEXUS character on the rooftop" />
@@ -91,7 +101,9 @@ function Windows({ seed, cols, rows, lit }: { seed: number; cols: number; rows: 
       {Array.from({ length: cols * rows }, (_, i) => {
         const r = rand(seed + i * 3.7);
         const cls = r > 0.72 ? 'w-amber' : r > 0.58 ? 'w-green' : r > 0.5 ? 'w-dim' : '';
-        return <i key={i} className={`${cls} ${lit && r > 0.42 ? 'w-on' : ''}`} />;
+        const twinkle = r > 0.62 ? 'w-twinkle' : '';
+        return <i key={i} className={`${cls} ${twinkle} ${lit && r > 0.42 ? 'w-on' : ''}`}
+          style={{ animationDelay: `${(r * 4).toFixed(2)}s`, animationDuration: `${(2.4 + r * 3).toFixed(2)}s` }} />;
       })}
     </span>
   );

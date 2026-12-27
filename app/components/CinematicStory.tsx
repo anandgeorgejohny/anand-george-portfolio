@@ -298,6 +298,7 @@ export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnt
       {/* Finale */}
       <section className="cine-chapter cine-finale" data-chapter={6} aria-label="Finale">
         <CharacterPose pose="bubble" className="cine-char cine-finale-char" sizes="(max-width: 820px) 118px, 190px" />
+        <span className="cine-hearts" aria-hidden="true"><i>💚</i><i>✨</i><i>💙</i><i>✨</i><i>💚</i></span>
         <figure className="cine-finale-media">
           <Image src="/images/bw-portrait.webp" alt="Black-and-white studio portrait of Anand George" width={384} height={688} loading="lazy" sizes="(max-width: 720px) 60vw, 520px" />
         </figure>

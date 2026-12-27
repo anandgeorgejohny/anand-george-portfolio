@@ -22,6 +22,10 @@ const MINI_CASES = [
 export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void }) {
   const reduced = useReducedMotion();
   const [focus, setFocus] = useState<Mode>('live');
+  const [hovered, setHovered] = useState<Mode | null>(null);
+  const PORTAL_LINES: Record<Mode, string> = {
+    live: "Let's run ops! ⚙️", cinematic: 'Roll film 🎬', world: 'Explore with me 🌆',
+  };
   const portalRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => { portalRefs.current[0]?.focus({ preventScroll: true }); }, []);
@@ -85,7 +89,13 @@ export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void
             transition={{ delay: 0.5, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
             <Image src="/images/hero.webp" alt="Portrait of Anand George" width={540} height={675} priority />
             <span className="corner c-tl" /><span className="corner c-tr" /><span className="corner c-bl" /><span className="corner c-br" />
-            <NexusVideo priority interactive className="selector-mascot-video" hint="tap me 👋" />
+            <span className="selector-mascot-wrap">
+              <NexusVideo priority interactive className="selector-mascot-video" hint="tap me 👋" />
+              <span className="mascot-sparkles" aria-hidden="true"><i>✨</i><i>⚡</i><i>✨</i><i>💚</i></span>
+              {hovered && (
+                <span className="mascot-bubble" role="status" key={hovered}>{PORTAL_LINES[hovered]}</span>
+              )}
+            </span>
             <figcaption><span className="rec">● REC</span> OPERATOR · IDENTITY VERIFIED ✓</figcaption>
           </motion.figure>
         </div>
@@ -98,10 +108,11 @@ export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void
         <div className="portals">
           <motion.button ref={(el) => { portalRefs.current[0] = el; }} type="button"
             className={`portal portal-live ${focus === 'live' ? 'focused' : ''}`}
-            onMouseEnter={() => setFocus('live')} onFocus={() => setFocus('live')}
+            onMouseEnter={() => { setFocus('live'); setHovered('live'); }} onMouseLeave={() => setHovered(null)} onFocus={() => { setFocus('live'); setHovered('live'); }} onBlur={() => setHovered(null)}
             onClick={() => onChoose('live')}
             initial={reduced ? false : { opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.15, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+            whileHover={reduced ? undefined : { y: -7, rotateX: 2.5, scale: 1.015 }} whileTap={reduced ? undefined : { scale: 0.99 }}
             aria-label="Enter Live Ops Simulation">
             <span className="portal-preview mini-stream" aria-hidden="true">
               <span className="mini-track">
@@ -118,10 +129,11 @@ export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void
 
           <motion.button ref={(el) => { portalRefs.current[1] = el; }} type="button"
             className={`portal portal-cine ${focus === 'cinematic' ? 'focused' : ''}`}
-            onMouseEnter={() => setFocus('cinematic')} onFocus={() => setFocus('cinematic')}
+            onMouseEnter={() => { setFocus('cinematic'); setHovered('cinematic'); }} onMouseLeave={() => setHovered(null)} onFocus={() => { setFocus('cinematic'); setHovered('cinematic'); }} onBlur={() => setHovered(null)}
             onClick={() => onChoose('cinematic')}
             initial={reduced ? false : { opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.28, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+            whileHover={reduced ? undefined : { y: -7, rotateX: 2.5, scale: 1.015 }} whileTap={reduced ? undefined : { scale: 0.99 }}
             aria-label="Enter Cinematic Story">
             <span className="portal-preview kenburns" aria-hidden="true">
               <Image src="/images/halfbody.webp" alt="" width={720} height={405} />
@@ -136,10 +148,11 @@ export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void
 
           <motion.button ref={(el) => { portalRefs.current[2] = el; }} type="button"
             className={`portal portal-world ${focus === 'world' ? 'focused' : ''}`}
-            onMouseEnter={() => setFocus('world')} onFocus={() => setFocus('world')}
+            onMouseEnter={() => { setFocus('world'); setHovered('world'); }} onMouseLeave={() => setHovered(null)} onFocus={() => { setFocus('world'); setHovered('world'); }} onBlur={() => setHovered(null)}
             onClick={() => onChoose('world')}
             initial={reduced ? false : { opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.41, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+            whileHover={reduced ? undefined : { y: -7, rotateX: 2.5, scale: 1.015 }} whileTap={reduced ? undefined : { scale: 0.99 }}
             aria-label="Enter Explore My World night-city journey">
             <span className="portal-preview world-preview" aria-hidden="true">
               <span className="wp-moon" />

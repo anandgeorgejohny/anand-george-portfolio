@@ -806,7 +806,7 @@ export default function Home() {
                 {head('LAB.AI', 'Agent console — Ask AGM answers only from verified profile data, streaming token-style. Out-of-scope questions escalate to a human. That guardrail is the product.')}
                 <div className="lab-grid">
                   <div className="panel agent">
-                    <div className="panel-head"><CharacterPose pose="confused" className="agent-avatar" sizes="44px" /> agm-agent · model: grounded-rag-v1
+                    <div className="panel-head"><CharacterPose pose="confused" className={`agent-avatar ${streaming ? 'thinking' : ''}`} sizes="44px" /> agm-agent · model: grounded-rag-v1
                       <span className="spacer">{streaming ? '● streaming…' : '● idle'}</span></div>
                     <div className="agent-msgs" ref={msgsRef} aria-live="polite">
                       {msgs.map((m, i) => (

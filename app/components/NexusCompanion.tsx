@@ -5,15 +5,37 @@ import { POSES, type Pose } from './Character';
 import NexusVideo from './NexusVideo';
 
 /* Global persistent NEXUS companion — realistic animated video when idle/
-   excited, cutout sprites for scroll run/jump/skid and tap reactions
-   (crossfaded). He runs with your scroll, jumps on flicks, and offers
-   contextual tips in every mode. */
+   excited, cutout sprites for reactions (crossfaded). Rich animation
+   system: idle behaviour cycle (breathe / look-around / wave / dance /
+   peek), sleep after 30s idle with Zzz, scroll run with lean + dust +
+   speed lines, double-jump on fast flicks, landing ripple, skid sparks
+   on direction reverse, tap combos (shy hearts -> dance -> confetti
+   celebrate spin), typing speech bubble, emoji floaters, drop-in
+   entrance. Character design untouched — movement only. */
 
-type State = 'idle' | 'run' | 'jump' | 'skid' | 'wave' | 'shy';
+type State =
+  | 'enter' | 'idle' | 'look' | 'wave' | 'dance' | 'peek' | 'sleep'
+  | 'run' | 'jump' | 'double' | 'land' | 'skid' | 'shy' | 'celebrate';
 const SPRITE: Record<State, Pose> = {
-  idle: 'side', run: 'walk', jump: 'wave', skid: 'walk', wave: 'wave', shy: 'shy',
+  enter: 'wave', idle: 'side', look: 'side', wave: 'wave', dance: 'wave',
+  peek: 'side', sleep: 'side', run: 'walk', jump: 'wave', double: 'wave',
+  land: 'walk', skid: 'walk', shy: 'shy', celebrate: 'shy',
 };
 const SPRITES: Pose[] = ['side', 'walk', 'wave', 'shy'];
+const VIDEO_STATES: State[] = ['idle', 'wave'];
+const IDLE_BEHAVIOURS: { s: State; ms: number }[] = [
+  { s: 'look', ms: 2600 }, { s: 'wave', ms: 2300 }, { s: 'dance', ms: 3200 },
+  { s: 'peek', ms: 2400 }, { s: 'look', ms: 2600 }, { s: 'dance', ms: 3200 },
+];
+const FLOATERS = ['✨', '💚', '⚡', '✨', '💙'];
+const CONFETTI = Array.from({ length: 26 }, (_, i) => ({
+  left: 8 + ((i * 37) % 84),
+  delay: (i % 7) * 0.07,
+  drift: ((i * 53) % 90) - 45,
+  spin: 240 + ((i * 71) % 420),
+  color: ['#00c8ff', '#39c95a', '#ff7eb6', '#ffd98f'][i % 4],
+  round: i % 3 === 0,
+}));
 
 const CINE_TIPS = [
   '2016: where it started 🏠', '14 branches, one network 🌐', 'the chaos years 😖',
@@ -26,20 +48,43 @@ const WORLD_TIPS: Record<string, string> = {
   Journey: '2016 → now, still climbing 📈', Contact: 'Say hello 👋',
 };
 
+/* speech bubble text types in, char by char */
+function TypedText({ text, instant }: { text: string; instant: boolean }) {
+  const [n, setN] = useState(instant ? text.length : 0);
+  useEffect(() => {
+    if (instant) { setN(text.length); return; }
+    setN(0);
+    const id = setInterval(() => {
+      setN((cur) => {
+        if (cur >= text.length) { clearInterval(id); return cur; }
+        return cur + 1;
+      });
+    }, 24);
+    return () => clearInterval(id);
+  }, [text, instant]);
+  return <span>{text.slice(0, n)}{n < text.length && <span className="nc-caret" aria-hidden="true" />}</span>;
+}
+
 export default function NexusCompanion({ mode, tip, contextKey }: {
   mode: string; tip: string; contextKey: string;
 }) {
-  const [state, setState] = useState<State>('idle');
-  const [dir, setDir] = useState<1 | -1>(1); // 1 = running right (scroll down)
+  const [state, setState] = useState<State>('enter');
+  const [dir, setDir] = useState<1 | -1>(1);
   const [speed, setSpeed] = useState(0);
   const [bubble, setBubble] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [reduced, setReduced] = useState(false);
+  const [floaters, setFloaters] = useState<{ id: number; ch: string; left: number; delay: number }[]>([]);
+  const [confettiKey, setConfettiKey] = useState(0);
 
-  const stateRef = useRef<State>('idle');
+  const stateRef = useRef<State>('enter');
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const lastJump = useRef(0);
+  const lastActivity = useRef(Date.now());
+  const behaviourIdx = useRef(0);
+  const taps = useRef<number[]>([]);
+  const floaterId = useRef(0);
   const drag = useRef<{ dx: number; dy: number; moved: boolean } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -47,30 +92,71 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   const later = useCallback((fn: () => void, ms: number) => {
     timers.current.push(setTimeout(fn, ms));
   }, []);
-  const jump = useCallback((then: State = 'idle') => {
+  const poke = useCallback(() => { lastActivity.current = Date.now(); }, []);
+
+  const spawnFloaters = useCallback((count = 3) => {
+    if (reduced) return;
+    const batch = Array.from({ length: count }, (_, i) => ({
+      id: ++floaterId.current,
+      ch: FLOATERS[(floaterId.current + i) % FLOATERS.length],
+      left: 12 + ((floaterId.current * 29 + i * 31) % 72),
+      delay: i * 0.16,
+    }));
+    setFloaters((f) => [...f.slice(-8), ...batch]);
+    later(() => setFloaters((f) => f.filter((x) => !batch.some((b) => b.id === x.id))), 2400);
+  }, [later, reduced]);
+
+  const land = useCallback((then: State) => {
+    set('land');
+    later(() => { if (stateRef.current === 'land') set(then); }, 340);
+  }, [later, set]);
+
+  const jump = useCallback((then: State = 'idle', dbl = false) => {
     if (reduced) return;
     lastJump.current = Date.now();
-    set('jump');
-    later(() => { if (stateRef.current === 'jump') set(then); }, 680);
-  }, [later, reduced, set]);
+    set(dbl ? 'double' : 'jump');
+    later(() => {
+      if (stateRef.current === 'jump' || stateRef.current === 'double') land(then);
+    }, dbl ? 980 : 680);
+  }, [land, later, reduced, set]);
 
-  /* restore dragged position (session) + reduced-motion */
+  const wake = useCallback(() => {
+    poke();
+    if (stateRef.current === 'sleep') {
+      setBubble('I’m awake! ⚡');
+      later(() => setBubble((b) => (b === 'I’m awake! ⚡' ? null : b)), 2200);
+      jump('wave');
+      later(() => { if (stateRef.current === 'wave') set('idle'); }, 2600);
+      return true;
+    }
+    return false;
+  }, [jump, later, poke, set]);
+
+  /* restore dragged position (session) + reduced-motion + drop-in entrance */
   useEffect(() => {
-    setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setReduced(rm);
     try {
       const raw = sessionStorage.getItem('nexus-companion-pos');
       if (raw) setPos(JSON.parse(raw));
       if (sessionStorage.getItem('nexus-companion-hidden') === '1') setHidden(true);
     } catch { /* private mode */ }
+    if (rm) { set('idle'); return; }
+    /* drops in with a bounce, then waves */
+    const t1 = setTimeout(() => { set('wave'); spawnFloaters(2); }, 950);
+    const t2 = setTimeout(() => { if (stateRef.current === 'wave') set('idle'); }, 3200);
+    timers.current.push(t1, t2);
     return () => timers.current.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /* contextual tip on mode/module change + a little hop */
+  /* contextual tip on mode/module change + hop with pose flash */
   const firstCtx = useRef(true);
   useEffect(() => {
+    poke();
     setBubble(tip);
-    const t = setTimeout(() => setBubble(null), 5200);
-    if (!firstCtx.current && !reduced) {
+    const t = setTimeout(() => setBubble(null), 5600);
+    if (!firstCtx.current && !reduced && stateRef.current !== 'sleep') {
       jump('wave');
       later(() => { if (stateRef.current === 'wave') set('idle'); }, 2400);
     }
@@ -98,18 +184,19 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       if (next && next !== last) {
         last = next;
         setBubble(next);
-        later(() => setBubble((b) => (b === next ? null : b)), 5200);
+        later(() => setBubble((b) => (b === next ? null : b)), 5600);
       }
     }, 700);
     return () => clearInterval(id);
   }, [mode, later]);
 
-  /* scroll -> run / jump / skid */
+  /* scroll -> run (lean + dust + speed lines) / double-jump / skid sparks */
   useEffect(() => {
     if (reduced || hidden) return;
     let lastY = window.scrollY;
     let lastT = performance.now();
     let vel = 0;
+    let lastDir: 1 | -1 = 1;
     let raf = 0;
     let stopTimer: ReturnType<typeof setTimeout> | null = null;
     const onScroll = () => {
@@ -118,26 +205,38 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
         const now = performance.now();
         const y = window.scrollY;
         const dt = Math.max(16, now - lastT);
-        vel = vel * 0.55 + ((y - lastY) / dt) * 1000 * 0.45; // px/s, smoothed
+        vel = vel * 0.55 + ((y - lastY) / dt) * 1000 * 0.45;
         lastY = y; lastT = now;
         const v = Math.abs(vel);
+        if (v <= 90) return;
+        poke();
+        if (stateRef.current === 'sleep') { wake(); return; }
         setSpeed(Math.min(1, v / 2200));
-        if (v > 90) {
-          setDir(vel > 0 ? 1 : -1);
-          if (v > 2600 && Date.now() - lastJump.current > 1400 && stateRef.current !== 'shy') {
-            jump('run');
-          } else if (stateRef.current !== 'jump' && stateRef.current !== 'shy') {
-            set('run');
-          }
-          if (stopTimer) clearTimeout(stopTimer);
-          stopTimer = setTimeout(() => {
-            if (stateRef.current === 'run') {
-              set('skid');
-              later(() => { if (stateRef.current === 'skid') set('idle'); }, 320);
-            }
-            setSpeed(0);
-          }, 160);
+        const nd: 1 | -1 = vel > 0 ? 1 : -1;
+        const reversed = nd !== lastDir && stateRef.current === 'run';
+        lastDir = nd;
+        setDir(nd);
+        const busy = ['shy', 'dance', 'celebrate', 'enter'].includes(stateRef.current);
+        if (busy) return;
+        if (v > 3400 && Date.now() - lastJump.current > 1500) {
+          jump('run', true); /* fast flick = double-jump */
+        } else if (v > 2400 && Date.now() - lastJump.current > 1400) {
+          jump('run');
+        } else if (reversed) {
+          set('skid'); /* direction reverse: skid with sparks */
+          later(() => { if (stateRef.current === 'skid') set('run'); }, 380);
+        } else if (stateRef.current !== 'jump' && stateRef.current !== 'double'
+          && stateRef.current !== 'land' && stateRef.current !== 'skid') {
+          set('run');
         }
+        if (stopTimer) clearTimeout(stopTimer);
+        stopTimer = setTimeout(() => {
+          if (stateRef.current === 'run') {
+            set('skid');
+            later(() => { if (stateRef.current === 'skid') set('idle'); }, 360);
+          }
+          setSpeed(0);
+        }, 160);
       });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -146,30 +245,68 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       cancelAnimationFrame(raf);
       if (stopTimer) clearTimeout(stopTimer);
     };
-  }, [reduced, hidden, jump, later, set]);
+  }, [reduced, hidden, jump, later, poke, set, wake]);
 
-  /* periodic idle wave */
+  /* idle behaviour cycle + sleep after 30s of no activity */
   useEffect(() => {
     if (reduced || hidden) return;
     const id = setInterval(() => {
-      if (stateRef.current === 'idle') {
-        set('wave');
-        later(() => { if (stateRef.current === 'wave') set('idle'); }, 2300);
+      if (stateRef.current === 'sleep') return;
+      if (Date.now() - lastActivity.current > 30000 && stateRef.current === 'idle') {
+        set('sleep');
+        setBubble(null);
+        return;
       }
-    }, 15000);
+      if (stateRef.current !== 'idle') return;
+      if (Date.now() - lastActivity.current < 5000) return;
+      const b = IDLE_BEHAVIOURS[behaviourIdx.current % IDLE_BEHAVIOURS.length];
+      behaviourIdx.current += 1;
+      set(b.s);
+      if (b.s === 'dance' || b.s === 'wave') spawnFloaters(2);
+      later(() => { if (stateRef.current === b.s) set('idle'); }, b.ms);
+    }, 6500);
     return () => clearInterval(id);
-  }, [reduced, hidden, later, set]);
+  }, [reduced, hidden, later, set, spawnFloaters]);
 
+  /* tap combos: 1 shy hearts · 2 dance · 3 confetti celebrate spin */
   const sayHi = useCallback(() => {
-    setBubble('Hi! I’m NEXUS 🤖 Scroll and I’ll run with you!');
-    later(() => setBubble(null), 4200);
-    if (reduced) { set('shy'); later(() => set('idle'), 2000); return; }
-    jump('shy');
-    later(() => { if (stateRef.current === 'shy') set('idle'); }, 2600);
-  }, [jump, later, reduced, set]);
+    poke();
+    if (wake()) return;
+    const now = Date.now();
+    taps.current = [...taps.current.filter((t) => now - t < 1100), now];
+    const combo = Math.min(3, taps.current.length);
+    if (reduced) {
+      setBubble('Hi! I’m NEXUS 🤖');
+      later(() => setBubble(null), 4200);
+      set('shy'); later(() => set('idle'), 2000);
+      return;
+    }
+    if (combo === 1) {
+      setBubble('Hi! I’m NEXUS 🤖 Scroll and I’ll run with you!');
+      later(() => setBubble(null), 4600);
+      spawnFloaters(3);
+      jump('shy');
+      later(() => { if (stateRef.current === 'shy') set('idle'); }, 2800);
+    } else if (combo === 2) {
+      setBubble('Dance break! 🎵');
+      later(() => setBubble(null), 3200);
+      spawnFloaters(4);
+      set('dance');
+      later(() => { if (stateRef.current === 'dance') set('idle'); }, 3400);
+    } else {
+      taps.current = [];
+      setBubble('CELEBRATE! 🎉');
+      later(() => setBubble(null), 3400);
+      spawnFloaters(5);
+      setConfettiKey((k) => k + 1);
+      set('celebrate');
+      later(() => { if (stateRef.current === 'celebrate') set('idle'); }, 2600);
+    }
+  }, [jump, later, poke, reduced, set, spawnFloaters, wake]);
 
-  /* drag to move (click = say hi) */
+  /* drag to move (click = tap combo) */
   const onPointerDown = (e: React.PointerEvent) => {
+    poke();
     const el = rootRef.current; if (!el) return;
     const r = el.getBoundingClientRect();
     drag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
@@ -196,6 +333,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
         try { if (p) sessionStorage.setItem('nexus-companion-pos', JSON.stringify(p)); } catch { /* noop */ }
         return p;
       });
+      if (!reduced && stateRef.current !== 'sleep') jump('idle');
     } else {
       sayHi();
     }
@@ -203,6 +341,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
 
   const toggleHidden = (h: boolean) => {
     setHidden(h);
+    poke();
     try { sessionStorage.setItem('nexus-companion-hidden', h ? '1' : '0'); } catch { /* noop */ }
   };
 
@@ -214,7 +353,8 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   }
 
   const pose = SPRITE[state];
-  const videoActive = state === 'idle' || state === 'wave';
+  const videoActive = VIDEO_STATES.includes(state);
+  const running = state === 'run' || state === 'skid' || state === 'land';
   return (
     <div
       ref={rootRef}
@@ -225,26 +365,48 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       }}
     >
       {bubble && (
-        <div className="nc-bubble" role="status">
-          <span>{bubble}</span>
+        <div className="nc-bubble" role="status" key={bubble}>
+          <TypedText text={bubble} instant={reduced} />
           <button type="button" aria-label="Dismiss NEXUS tip" onClick={() => setBubble(null)}>×</button>
         </div>
+      )}
+      {state === 'sleep' && !reduced && (
+        <span className="nc-zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>
+      )}
+      {floaters.map((f) => (
+        <span key={f.id} className="nc-floater" aria-hidden="true"
+          style={{ left: `${f.left}%`, animationDelay: `${f.delay}s` }}>{f.ch}</span>
+      ))}
+      {state === 'celebrate' && !reduced && (
+        <span className="nc-confetti" aria-hidden="true" key={confettiKey}>
+          {CONFETTI.map((c, i) => (
+            <i key={i} style={{
+              left: `${c.left}%`, background: c.color, animationDelay: `${c.delay}s`,
+              borderRadius: c.round ? '50%' : '2px',
+              ['--drift' as string]: `${c.drift}px`,
+              ['--spin' as string]: `${c.spin}deg`,
+            }} />
+          ))}
+        </span>
       )}
       <button
         type="button"
         className="nc-body"
-        aria-label="NEXUS companion — tap to say hi, drag to move"
+        aria-label="NEXUS companion — tap to play, drag to move"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sayHi(); } }}
       >
         <span className="nc-shadow" aria-hidden="true" />
-        {state === 'run' && !reduced && (
-          <span className="nc-fx" aria-hidden="true"><i /><i /><i /><b /><b /></span>
+        {state === 'land' && !reduced && <span className="nc-ripple" aria-hidden="true" />}
+        {(state === 'run' || state === 'skid') && !reduced && (
+          <span className={`nc-fx ${state === 'skid' ? 'nc-sparks' : ''}`} aria-hidden="true">
+            <i /><i /><i /><b /><b />
+          </span>
         )}
         {/* cut-walk faces left natively: flip to run right on scroll down */}
-        <span className="nc-flip" style={{ transform: `scaleX(${state === 'run' || state === 'skid' ? -dir : 1})` }}>
+        <span className="nc-flip" style={{ transform: `scaleX(${running ? -dir : 1})` }}>
           <span className="nc-anim">
             {SPRITES.map((p) => (
               <Image
