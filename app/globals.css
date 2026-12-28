@@ -2170,3 +2170,64 @@ footer{border-top:1px solid var(--line);margin-top:3.5rem;padding-top:1.4rem;dis
     30%,55%{transform:translateY(14%) scaleY(.96);opacity:1}
     78%{transform:translateY(-8px) scaleY(1.03);opacity:1}}
 }
+
+/* ===== Anand-supplied action clips: video carries the motion, so no
+   sprite bob/lean stacked on top while a clip is on ===== */
+.nc-stop .nc-anim:has(.nc-action-video.on),
+.nc-idle .nc-anim:has(.nc-action-video.on),
+.nc-look .nc-anim:has(.nc-action-video.on),
+.nc-jump .nc-anim:has(.nc-action-video.on),
+.nc-double .nc-anim:has(.nc-action-video.on),
+.nc-badge-push .nc-anim:has(.nc-action-video.on),
+.nc-badge-pull .nc-anim:has(.nc-action-video.on),
+.nc-badge-shove .nc-anim:has(.nc-action-video.on),
+.nc-badge-pop .nc-anim:has(.nc-action-video.on),
+.nc-celebrate .nc-anim:has(.nc-action-video.on){animation:none}
+
+/* ===== ROUND 6 companion behaviour 2026-12-28 ===== */
+/* 2. Skid stop: no dimming, no crossfade — clip at full opacity,
+   sprite fully out, no dark drop-shadow muddying the clip. */
+.nexus-companion{opacity:1}
+.nc-stop .nc-action-video{transition:none;filter:none}
+.nc-stop .nc-action-video.on{opacity:1!important}
+.nc-stop .nc-anim img{opacity:0!important;transition:none}
+.nc-run .nc-action-video{transition:none}
+/* 3. Tap jump: container arc stays even while jump clip plays
+   (clip alone read as grounded); double tap arcs higher. */
+.nc-jump .nc-anim{animation:nc-jump-air 1.5s cubic-bezier(.28,.84,.42,1)}
+.nc-double .nc-anim{animation:nc-double-air 1.95s cubic-bezier(.28,.84,.42,1)}
+@keyframes nc-jump-air{
+  0%{transform:translateY(0) scale(1.1,.84)}
+  18%{transform:translateY(-64px) scale(.95,1.07) rotate(-2deg)}
+  42%{transform:translateY(-104px) scale(1,1) rotate(1deg)}
+  66%{transform:translateY(-72px) scale(.97,1.04)}
+  88%{transform:translateY(0) scale(1.13,.82)}
+  100%{transform:translateY(0) scale(1,1)}}
+@keyframes nc-double-air{
+  0%{transform:translateY(0) scale(1.1,.84)}
+  16%{transform:translateY(-88px) rotate(-3deg) scale(.95,1.07)}
+  34%{transform:translateY(-52px) rotate(2deg)}
+  56%{transform:translateY(-152px) rotate(-2deg) scale(.96,1.06)}
+  80%{transform:translateY(-70px) scale(.98,1.03)}
+  93%{transform:translateY(0) scale(1.14,.8)}
+  100%{transform:translateY(0) scale(1,1)}}
+.nc-jump .nc-shadow{animation:nc-shadow-jump 1.5s ease}
+.nc-double .nc-shadow{animation:nc-shadow-jump 1.95s ease}
+/* 4. Badge sequence: glide to beside the wall, bubble flips to his
+   right so it never leaves the screen; glide back to corner after. */
+.nexus-companion.nc-at-badges{transition:left .75s cubic-bezier(.3,.8,.3,1),top .75s cubic-bezier(.3,.8,.3,1)}
+.nexus-companion.nc-at-badges .nc-bubble{right:auto;left:calc(100% + 8px);
+  border-radius:14px 14px 14px 4px}
+@media(max-width:820px){
+  .nexus-companion.nc-at-badges .nc-bubble{left:0;right:auto;bottom:calc(100% + 8px)}
+}
+/* 5. Home NEXUS: stacked silhouettes (markup) + no breathe desync */
+.home-nexus .home-nexus-solid{animation:char-breathe 3.4s ease-in-out infinite}
+.home-nexus .char-cut img{opacity:1}
+@media(prefers-reduced-motion:reduce){
+  .nc-jump .nc-anim,.nc-double .nc-anim{animation:none!important}
+  .nexus-companion.nc-at-badges{transition:none}
+}
+/* arc must win over the clip-on animation:none rule above */
+.nc-jump .nc-anim:has(.nc-action-video.on){animation:nc-jump-air 1.5s cubic-bezier(.28,.84,.42,1)}
+.nc-double .nc-anim:has(.nc-action-video.on){animation:nc-double-air 1.95s cubic-bezier(.28,.84,.42,1)}

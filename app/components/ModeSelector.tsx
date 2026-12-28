@@ -179,7 +179,10 @@ export default function ModeSelector({
               <CityScene className="home-city-mobile" />
               <div className="home-nexus" aria-hidden="true">
                 <span className="home-nexus-shadow" />
-                <CharacterPose pose="side" className="home-nexus-solid" decorative sizes="(max-width:820px) 34vw, 240px" />
+                {/* stacked silhouettes compound the cutout's low leg alpha to solid */}
+                {[0, 1, 2, 3].map((i) => (
+                  <CharacterPose key={i} pose="side" className="home-nexus-solid" decorative sizes="(max-width:820px) 34vw, 240px" />
+                ))}
                 <CharacterPose pose="side" priority sizes="(max-width:820px) 34vw, 240px" />
               </div>
             </div>

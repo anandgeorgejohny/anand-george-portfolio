@@ -87,6 +87,11 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
      then, so a still-loading clip never leaves a blank companion */
   const [playingKey, setPlayingKey] = useState<string | null>(null);
   const badgeDoneRef = useRef(false);
+  const [atBadges, setAtBadges] = useState(false);
+  const badgeActiveRef = useRef(false);
+  const preBadgePosRef = useRef<{ x: number; y: number } | null>(null);
+  const posRef = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => { posRef.current = pos; }, [pos]);
   const prevStateRef = useRef<State>('enter');
 
   const stateRef = useRef<State>('enter');
@@ -106,6 +111,38 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
     timers.current.push(setTimeout(fn, ms));
   }, []);
   const poke = useCallback(() => { lastActivity.current = Date.now(); }, []);
+
+  /* badge sequence: he leaves the corner and stands LEFT of the badge
+     wall, hands on the current card, pushing right; returns after. */
+  const moveToBadge = useCallback((index: number) => {
+    const el = rootRef.current; if (!el) return;
+    const grid = document.querySelector('.cred-front-grid');
+    const card = grid?.children[Math.min(index, (grid?.children.length ?? 1) - 1)] as HTMLElement | undefined;
+    if (!grid || !card) return;
+    if (!badgeActiveRef.current) {
+      badgeActiveRef.current = true;
+      preBadgePosRef.current = posRef.current;
+      const r = el.getBoundingClientRect();
+      setPos({ x: r.left, y: r.top }); /* anchor in left/top so transition can run */
+    }
+    const w = el.offsetWidth || 92;
+    const h = el.offsetHeight || 200;
+    const cr = card.getBoundingClientRect();
+    const x = Math.min(Math.max(6, cr.left - w + 20), Math.max(6, window.innerWidth - w - 6));
+    const y = Math.min(Math.max(70, cr.top + cr.height / 2 - h * 0.58),
+      Math.max(70, window.innerHeight - h - 70));
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      setAtBadges(true);
+      setPos({ x, y });
+    }));
+  }, []);
+  const restoreFromBadges = useCallback(() => {
+    if (!badgeActiveRef.current) return;
+    badgeActiveRef.current = false;
+    setAtBadges(false);
+    setPos(preBadgePosRef.current);
+    preBadgePosRef.current = null;
+  }, []);
 
   const spawnFloaters = useCallback((count = 3) => {
     if (reduced) return;
@@ -274,9 +311,11 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       poke();
       if (d.phase === 'struggle') {
         badgeDoneRef.current = false;
+        moveToBadge(d.index);
         set(`badge-${d.style}` as State);
         setBubble(`${d.index + 1}/${d.total} — ${PHRASES[d.style] ?? 'heave! 💪'}`);
       } else if (d.phase === 'pop') {
+        moveToBadge(d.index);
         set('badge-pop');
         setBubble(`${d.index + 1}/${d.total} out! 🏅`);
         spawnFloaters(2);
@@ -288,12 +327,15 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
         spawnFloaters(4);
         setBubble(`All ${d.total} badges out! 🏅💪`);
         later(() => setBubble(null), 3600);
-        later(() => { if (stateRef.current === 'celebrate') set('idle'); }, 2600);
+        later(() => {
+          if (stateRef.current === 'celebrate') set('idle');
+          restoreFromBadges(); /* walk back to his corner */
+        }, 2600);
       }
     };
     window.addEventListener('nexus-badge', onBadge);
     return () => window.removeEventListener('nexus-badge', onBadge);
-  }, [reduced, hidden, later, poke, set, spawnFloaters]);
+  }, [reduced, hidden, later, poke, set, spawnFloaters, moveToBadge, restoreFromBadges]);
 
   /* contextual tip on mode/module change + hop with pose flash */
   const firstCtx = useRef(true);
@@ -341,7 +383,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
      into run with the cut-walk sprite; fast flicks jump. */
   useEffect(() => {
     if (reduced || hidden) return;
-    let lastY = window.scrollY;
+    const lastYByTarget = new WeakMap<object, number>();
     let lastT = performance.now();
     let lastDir: 1 | -1 = 1;
     let stopTimer: ReturnType<typeof setTimeout> | null = null;
@@ -351,11 +393,14 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
         && typeof (target as HTMLElement).scrollTop === 'number'
         ? (target as HTMLElement).scrollTop : window.scrollY;
       const now = performance.now();
-      const dy = y - lastY;
-      /* accumulate tiny deltas until >2px so slow scrolls still run */
+      const key = (target ?? document) as object;
+      const prevY = lastYByTarget.get(key);
+      lastYByTarget.set(key, y);
+      if (prevY === undefined) return; /* first sighting: no direction yet */
+      const dy = y - prevY;
       if (Math.abs(dy) <= 1) return;
       const dt = Math.max(16, now - lastT);
-      lastY = y; lastT = now;
+      lastT = now;
       const vel = (dy / dt) * 1000;
       const v = Math.abs(vel);
       poke();
@@ -365,6 +410,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       const reversed = nd !== lastDir && stateRef.current === 'run';
       lastDir = nd;
       setDir(nd);
+      if (badgeActiveRef.current && Math.abs(dy) > 24) restoreFromBadges();
       const busy = ['shy', 'dance', 'celebrate', 'enter'].includes(stateRef.current);
       if (!busy) {
         if (v > 1500 && Date.now() - lastJump.current > 1100) jump('run', true);
@@ -416,7 +462,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       window.removeEventListener('wheel', onWheel);
       if (stopTimer) clearTimeout(stopTimer);
     };
-  }, [reduced, hidden, jump, later, poke, set, wake]);
+  }, [reduced, hidden, jump, later, poke, set, wake, restoreFromBadges]);
 
   /* idle behaviour cycle + sleep after 30s of no activity */
   useEffect(() => {
@@ -453,17 +499,23 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       return;
     }
     if (combo === 1) {
-      setBubble('Hi! I’m NEXUS 🤖 Scroll and I’ll run with you!');
-      later(() => setBubble(null), 4600);
-      spawnFloaters(3);
+      /* airborne first — greeting only after he lands */
+      setBubble(null);
       jump('shy');
-      later(() => { if (stateRef.current === 'shy') set('idle'); }, 2800);
+      later(() => {
+        setBubble('Hi! I’m NEXUS 🤖 Scroll and I’ll run with you!');
+        spawnFloaters(3);
+      }, alphaOkRef.current ? 1750 : 900);
+      later(() => setBubble(null), 5600);
+      later(() => { if (stateRef.current === 'shy') set('idle'); }, 3600);
     } else if (combo === 2) {
-      setBubble('Dance break! 🎵');
-      later(() => setBubble(null), 3200);
-      spawnFloaters(4);
-      set('dance');
-      later(() => { if (stateRef.current === 'dance') set('idle'); }, 3400);
+      /* second tap (mid-air or not): higher double jump, dance on landing */
+      setBubble(null);
+      jump('dance', true);
+      later(() => { setBubble('Dance break! 🎵'); spawnFloaters(4); },
+        alphaOkRef.current ? 2200 : 1200);
+      later(() => setBubble(null), 5200);
+      later(() => { if (stateRef.current === 'dance') set('idle'); }, 4600);
     } else {
       taps.current = [];
       setBubble('CELEBRATE! 🎉');
@@ -542,7 +594,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   }
 
   const pose = SPRITE[state];
-  const running = state === 'run' || state === 'skid' || state === 'land';
+  const running = state === 'run' || state === 'skid' || state === 'land' || state === 'stop';
   const activeVideo = alphaOk && !reduced ? videoKeyFor(state) : null;
   /* sprite hides only once the clip is really playing (no blank gap) */
   const videoActive = !!activeVideo && playingKey === activeVideo;
@@ -556,7 +608,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   return (
     <div
       ref={rootRef}
-      className={`nexus-companion nc-${state}`} data-nexus-state={state} data-state={state} data-dir={dir}
+      className={`nexus-companion nc-${state}${atBadges ? ' nc-at-badges' : ''}`} data-nexus-state={state} data-state={state} data-dir={dir}
       style={{
         ...(pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : {}),
         ['--nc-speed' as string]: speed.toFixed(2),
@@ -613,9 +665,11 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
                   <video ref={runVideoRef} {...clipProps('run')}
                     src="/character/nexus-run.webm" loop preload="auto" />
                 </span>
-                <video ref={stopVideoRef} {...clipProps('stop')}
+                <span className="nc-video-flip">
+                  <video ref={stopVideoRef} {...clipProps('stop')}
                   src="/character/nexus-stop.webm" preload="auto"
-                  onEnded={() => { if (stateRef.current === 'stop') set('idle'); }} />
+                    onEnded={() => { if (stateRef.current === 'stop') set('idle'); }} />
+                </span>
                 <video ref={idleVideoRef} {...clipProps('idle')}
                   src="/character/nexus-idle.webm" loop preload="auto" />
                 <video ref={jumpVideoRef} {...clipProps('jump')}
@@ -632,7 +686,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
                 width={POSES[p].w}
                 height={POSES[p].h}
                 sizes="120px"
-                className={p === pose && !videoActive ? 'on' : ''}
+                className={p === pose && !videoActive && !(state === 'stop' && alphaOk) ? 'on' : ''}
                 priority={p === 'side'}
               />
             ))}
