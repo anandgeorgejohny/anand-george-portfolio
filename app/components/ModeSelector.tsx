@@ -2,168 +2,322 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, Building2, Clapperboard, Play } from 'lucide-react';
+import {
+  ArrowRight, Award, Building2, Clapperboard, Cpu, FolderGit2, Moon, Music2,
+  Pause, Play, Route, ShieldCheck, Sparkles, Sun, Workflow,
+} from 'lucide-react';
 import { SelectorCredentialStrip } from './CredentialShowcase';
-import { NLogoChip } from './Character';
+import { CharacterPose, NLogoChip } from './Character';
+import { DEMOS, JOURNEY, LINKS, MARQUEE } from '@/content/data';
+import { MS_LEARN } from '@/content/credentials';
 
 export type Mode = 'live' | 'cinematic' | 'world';
 const MODE_ORDER: Mode[] = ['live', 'cinematic', 'world'];
 
-const MINI_CASES = [
-  '#4821 · DXB · visa application → FLOW',
-  '#4822 · AUH · documents → ETHERA ✓',
-  '#4823 · SHJ · client query → ASSIST',
-  '#4824 · KWI · refusal → HUMAN GATE ⚠',
-  '#4825 · DOH · booking → SYNAPSE ✓',
-  '#4826 · MCT · CSEP file → FLOW',
+/* Deterministic lit-window pattern so SSR/CSR markup matches. */
+const lit = (b: number, w: number) => ((b * 37 + w * 17 + 11) % 10) < 5;
+const BUILDINGS = [
+  { x: 0, w: 13, h: 58 }, { x: 12, w: 11, h: 74 }, { x: 22, w: 14, h: 48 },
+  { x: 35, w: 10, h: 84 }, { x: 44, w: 15, h: 62 }, { x: 58, w: 11, h: 92 },
+  { x: 68, w: 14, h: 56 }, { x: 81, w: 10, h: 78 }, { x: 90, w: 12, h: 64 },
 ];
 
-export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void }) {
+function CityScene() {
+  return (
+    <div className="home-city" aria-hidden="true">
+      <span className="home-moon" />
+      <span className="home-stars" />
+      <svg className="home-skyline" viewBox="0 0 100 100" preserveAspectRatio="none">
+        {BUILDINGS.map((b, bi) => (
+          <g key={bi}>
+            <rect x={b.x} y={100 - b.h} width={b.w} height={b.h} className="home-bldg" />
+            <rect x={b.x} y={100 - b.h} width={b.w} height="1.1" className="home-bldg-roof" />
+            {Array.from({ length: Math.floor(b.h / 7) }, (_, r) =>
+              Array.from({ length: 3 }, (_, c) =>
+                lit(bi, r * 3 + c) ? (
+                  <rect key={`${r}-${c}`}
+                    x={b.x + 1.6 + c * ((b.w - 3) / 3)} y={100 - b.h + 3.4 + r * 7}
+                    width="1.5" height="2.4"
+                    className={(bi + r + c) % 6 === 0 ? 'home-win home-win-green' : 'home-win'}
+                    style={{ animationDelay: `${((bi * 7 + r * 3 + c) % 9) * 0.7}s` }} />
+                ) : null,
+              ),
+            )}
+          </g>
+        ))}
+      </svg>
+      <span className="home-crane home-crane-a"><i /><b /></span>
+      <span className="home-crane home-crane-b"><i /><b /></span>
+      <span className="home-holo"><i /><i /><i /></span>
+      <span className="home-street" />
+      <span className="home-rooftop" />
+    </div>
+  );
+}
+
+export default function ModeSelector({
+  onChoose, onEnterModule,
+}: {
+  onChoose: (m: Mode) => void;
+  onEnterModule?: (moduleId: string) => void;
+}) {
   const reduced = useReducedMotion();
-  const [focus, setFocus] = useState<Mode>('live');
-  const [hovered, setHovered] = useState<Mode | null>(null);
-  const PORTAL_LINES: Record<Mode, string> = {
-    live: "Let's run ops! ⚙️", cinematic: 'Roll film 🎬', world: 'Explore with me 🌆',
-  };
+  const [dawn, setDawn] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const demoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const portalRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  useEffect(() => { portalRefs.current[0]?.focus({ preventScroll: true }); }, []);
   useEffect(() => {
-    const move = (dir: 1 | -1) => {
-      setFocus((cur) => {
-        const next = MODE_ORDER[(MODE_ORDER.indexOf(cur) + dir + MODE_ORDER.length) % MODE_ORDER.length];
-        portalRefs.current[MODE_ORDER.indexOf(next)]?.focus();
-        return next;
-      });
-    };
     const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.key === '1') onChoose('live');
       else if (e.key === '2') onChoose('cinematic');
       else if (e.key === '3') onChoose('world');
-      else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); move(1); }
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onChoose]);
 
-  const letters = (word: string, base: number) =>
-    word.split('').map((ch, i) => (
-      <motion.span key={i} className="kinetic-letter"
-        initial={reduced ? false : { y: '110%', rotate: 6 }}
-        animate={{ y: 0, rotate: 0 }}
-        transition={{ delay: base + i * 0.045, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
-        {ch}
-      </motion.span>
-    ));
+  const enterModule = (id: string) => {
+    if (onEnterModule) onEnterModule(id);
+    else onChoose('live');
+  };
+  const scrollTo = (id: string) =>
+    document.getElementById(id)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+
+  const cards = [
+    { icon: Sparkles, title: 'ASSIST', sub: 'Grounded knowledge assistants', cls: 'hc-assist', act: () => enterModule('system') },
+    { icon: Workflow, title: 'FLOW', sub: 'Automation · human override', cls: 'hc-flow', act: () => enterModule('system') },
+    { icon: Award, title: 'Credentials Vault', sub: '20 verified badges · by value', cls: 'hc-vault', act: () => enterModule('security') },
+    { icon: FolderGit2, title: 'Projects District', sub: 'Demos, repos & builds', cls: 'hc-projects', act: () => scrollTo('home-projects') },
+    { icon: Building2, title: 'System HQ', sub: 'ASSIST · FLOW · ETHERA · SYNAPSE', cls: 'hc-hq', act: () => onChoose('world') },
+    { icon: Route, title: 'Journey', sub: '2016 → DigiNexAI', cls: 'hc-journey', act: () => scrollTo('home-journey') },
+  ];
+
+  const modes: { mode: Mode; icon: typeof Play; tag: string; title: string; desc: string }[] = [
+    { mode: 'live', icon: Play, tag: 'MODE 01 · KEY 1', title: 'Live Ops Simulation', desc: 'Run the operations floor — approve at the human gate, inject chaos.' },
+    { mode: 'cinematic', icon: Clapperboard, tag: 'MODE 02 · KEY 2', title: 'Cinematic Story', desc: 'Scroll the film: 2016 → network → chaos → intelligence.' },
+    { mode: 'world', icon: Building2, tag: 'MODE 03 · KEY 3', title: 'Explore My World', desc: 'Walk the rooftops with NEXUS, door by door.' },
+  ];
+
+  const fade = (delay: number) => ({
+    initial: reduced ? false : { opacity: 0, y: 22 },
+    animate: { opacity: 1, y: 0 },
+    transition: { delay, duration: 0.75, ease: [0.22, 1, 0.36, 1] as const },
+  });
 
   return (
-    <div className="selector" role="dialog" aria-label="Choose your experience">
-      <div className="selector-glow" aria-hidden="true" />
-      <div className="selector-inner">
-        <motion.p className="selector-eyebrow"
-          initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}>
-          <NLogoChip size={30} /> AGM_DEV · DIGINEXAI · DUBAI, UAE · <span className="green">● systems nominal</span>
-        </motion.p>
+    <div className={`home ${dawn ? 'home-dawn' : ''}`} id="home-top">
+      {/* ===== top nav ===== */}
+      <header className="home-nav">
+        <a className="home-brand" href="#home-top" onClick={(e) => { e.preventDefault(); scrollTo('home-top'); }}>
+          <NLogoChip size={30} />
+          <span>Anand<b> George</b></span>
+        </a>
+        <nav className="home-links" aria-label="Home sections">
+          <button onClick={() => scrollTo('home-top')}>Home</button>
+          <button onClick={() => enterModule('identity')}>About</button>
+          <button onClick={() => scrollTo('home-badges')}>Skills</button>
+          <button onClick={() => scrollTo('home-projects')}>Projects</button>
+          <button onClick={() => scrollTo('home-journey')}>Journey</button>
+          <button onClick={() => enterModule('connect')}>Contact</button>
+        </nav>
+        <div className="home-nav-right">
+          <button className="home-theme" onClick={() => setDawn((v) => !v)}
+            aria-label={dawn ? 'Switch scene to night' : 'Switch scene to dawn'}
+            aria-pressed={dawn}>
+            {dawn ? <Moon size={16} /> : <Sun size={16} />}
+          </button>
+          <button className="home-connect" onClick={() => enterModule('connect')}>Let&apos;s Connect</button>
+        </div>
+      </header>
 
-        <div className="selector-hero">
-          <div>
-            <h1 className="kinetic" aria-label="Anand George">
-              <span className="kinetic-line">{letters('ANAND', 0.15)}</span>
-              <span className="kinetic-line outline">{letters('GEORGE', 0.42)}</span>
-            </h1>
-            <motion.p className="selector-line"
-              initial={reduced ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.85, duration: 0.7 }}>
+      {/* ===== hero: night city ===== */}
+      <section className="home-hero" aria-label="Introduction">
+        <CityScene />
+        <div className="home-hero-shade" aria-hidden="true" />
+
+        <ol className="home-rail" aria-hidden="true">
+          {['Home', 'Proof', 'Modes', 'Projects', 'Journey', 'Connect'].map((s, i) => (
+            <li key={s} className={i === 0 ? 'on' : ''}><span>{String(i + 1).padStart(2, '0')}</span>{s}</li>
+          ))}
+        </ol>
+
+        <div className="home-hero-grid">
+          <div className="home-copy">
+            <motion.p className="home-hello" {...fade(0.1)}>Hello, I&apos;m <b>Anand George</b></motion.p>
+            <motion.h1 {...fade(0.2)}>
+              A Builder of<br />Ideas <em>&amp;</em> Experiences.
+            </motion.h1>
+            <motion.p className="home-line" {...fade(0.34)}>
               I ran the operations. <em>Now I build the intelligence.</em>
             </motion.p>
-            <motion.p className="selector-sub"
-              initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.05 }}>
-              10 years · 14 GCC branches · regulated immigration operations → governed AI systems.
-              Choose how you enter.
+            <motion.p className="home-sub" {...fade(0.44)}>
+              10 years across 14 GCC branches of regulated immigration operations —
+              now building governed AI systems at DigiNexAI: ASSIST · FLOW · ETHERA · SYNAPSE.
             </motion.p>
+            <motion.div className="home-ctas" {...fade(0.54)}>
+              <button className="home-cta-primary" onClick={() => onChoose('world')}>
+                Explore My World <ArrowRight size={16} />
+              </button>
+              <button className="home-cta-ghost" onClick={() => scrollTo('home-projects')}>
+                View Projects
+              </button>
+            </motion.div>
+            <motion.div className="home-tech" {...fade(0.64)}>
+              <span>Tech I Work With</span>
+              <div>
+                {MARQUEE.slice(0, 7).map((t) => <i key={t}>{t}</i>)}
+              </div>
+            </motion.div>
+            <motion.div id="home-badges" className="home-badges" {...fade(0.74)}>
+              <SelectorCredentialStrip />
+            </motion.div>
           </div>
-          <motion.figure className="selector-portrait"
-            initial={reduced ? false : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.5, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
-            <Image src="/images/hero.webp" alt="Portrait of Anand George" width={540} height={675} priority />
-            <span className="corner c-tl" /><span className="corner c-tr" /><span className="corner c-bl" /><span className="corner c-br" />            <figcaption><span className="rec">● REC</span> OPERATOR ✓</figcaption>
-          </motion.figure>
+
+          <div className="home-scene">
+            {cards.map((c, i) => (
+              <motion.button key={c.title} type="button"
+                className={`home-card ${c.cls}`}
+                onClick={c.act}
+                initial={reduced ? false : { opacity: 0, y: 14, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ delay: 0.55 + i * 0.13, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                aria-label={`${c.title} — ${c.sub}`}>
+                <c.icon size={17} />
+                <span><b>{c.title}</b><small>{c.sub}</small></span>
+              </motion.button>
+            ))}
+            <div className="home-nexus" aria-hidden="true">
+              <span className="home-nexus-shadow" />
+              <CharacterPose pose="side" priority sizes="(max-width:820px) 34vw, 240px" />
+            </div>
+            <p className="home-scroll-hint mono" aria-hidden="true">
+              <span className="home-mouse"><i /></span> Scroll to explore
+            </p>
+          </div>
         </div>
 
-        <motion.div initial={reduced ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.08, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
-          <SelectorCredentialStrip />
-        </motion.div>
-
-        <div className="portals">
-          <motion.button ref={(el) => { portalRefs.current[0] = el; }} type="button"
-            className={`portal portal-live ${focus === 'live' ? 'focused' : ''}`}
-            onMouseEnter={() => { setFocus('live'); setHovered('live'); }} onMouseLeave={() => setHovered(null)} onFocus={() => { setFocus('live'); setHovered('live'); }} onBlur={() => setHovered(null)}
-            onClick={() => onChoose('live')}
-            initial={reduced ? false : { opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1.15, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            whileHover={reduced ? undefined : { y: -7, rotateX: 2.5, scale: 1.015 }} whileTap={reduced ? undefined : { scale: 0.99 }}
-            aria-label="Enter Live Ops Simulation">
-            <span className="portal-preview mini-stream" aria-hidden="true">
-              <span className="mini-track">
-                {[...MINI_CASES, ...MINI_CASES].map((c, i) => <span key={i}>{c}</span>)}
-              </span>
-            </span>
-            <span className="portal-body">
-              <span className="portal-tag"><Play size={13} /> MODE 01 · INTERACTIVE</span>
-              <span className="portal-title">LIVE OPS SIMULATION</span>
-              <span className="portal-desc">Enter the operations floor. Run the system — approve cases at the human gate, inject chaos, watch it absorb.</span>
-              <span className="portal-cta">enter <ArrowRight size={15} /> <kbd>1</kbd></span>
-            </span>
-          </motion.button>
-
-          <motion.button ref={(el) => { portalRefs.current[1] = el; }} type="button"
-            className={`portal portal-cine ${focus === 'cinematic' ? 'focused' : ''}`}
-            onMouseEnter={() => { setFocus('cinematic'); setHovered('cinematic'); }} onMouseLeave={() => setHovered(null)} onFocus={() => { setFocus('cinematic'); setHovered('cinematic'); }} onBlur={() => setHovered(null)}
-            onClick={() => onChoose('cinematic')}
-            initial={reduced ? false : { opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1.28, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            whileHover={reduced ? undefined : { y: -7, rotateX: 2.5, scale: 1.015 }} whileTap={reduced ? undefined : { scale: 0.99 }}
-            aria-label="Enter Cinematic Story">
-            <span className="portal-preview kenburns" aria-hidden="true">
-              <Image src="/images/halfbody.webp" alt="" width={720} height={405} />
-            </span>
-            <span className="portal-body">
-              <span className="portal-tag"><Clapperboard size={13} /> MODE 02 · SCROLL FILM</span>
-              <span className="portal-title">CINEMATIC STORY</span>
-              <span className="portal-desc">Scroll the journey. 2016 → the network → the chaos → the turn → intelligence.</span>
-              <span className="portal-cta">enter <ArrowRight size={15} /> <kbd>2</kbd></span>
-            </span>
-          </motion.button>
-
-          <motion.button ref={(el) => { portalRefs.current[2] = el; }} type="button"
-            className={`portal portal-world ${focus === 'world' ? 'focused' : ''}`}
-            onMouseEnter={() => { setFocus('world'); setHovered('world'); }} onMouseLeave={() => setHovered(null)} onFocus={() => { setFocus('world'); setHovered('world'); }} onBlur={() => setHovered(null)}
-            onClick={() => onChoose('world')}
-            initial={reduced ? false : { opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1.41, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            whileHover={reduced ? undefined : { y: -7, rotateX: 2.5, scale: 1.015 }} whileTap={reduced ? undefined : { scale: 0.99 }}
-            aria-label="Enter Explore My World night-city journey">
-            <span className="portal-preview world-preview" aria-hidden="true">
-              <span className="wp-moon" />
-              <span className="wp-city">
-                {[52, 78, 44, 92, 60, 84, 48, 70, 56].map((h, i) => (
-                  <i key={i} style={{ height: `${h}%` }} />
-                ))}
-              </span>
-            </span>
-            <span className="portal-body">
-              <span className="portal-tag"><Building2 size={13} /> MODE 03 · NIGHT CITY</span>
-              <span className="portal-title">🌆 EXPLORE MY WORLD</span>
-              <span className="portal-desc">Scroll the city. The character walks the rooftops and opens every door — identity, credentials, system, projects, journey, contact.</span>
-              <span className="portal-cta">enter <ArrowRight size={15} /> <kbd>3</kbd></span>
-            </span>
-          </motion.button>
+        {/* bottom strip: journey timeline + focus card */}
+        <div className="home-hero-foot">
+          <div className="home-journey-strip">
+            <p>My Journey So Far</p>
+            <ol>
+              {JOURNEY.filter((_, i) => [0, 2, 4, 5, 6].includes(i)).map((j) => (
+                <li key={j.year + j.role}>
+                  <i />
+                  <b>{j.role.split(' — ')[1] ?? j.role}</b>
+                  <small>{j.year}</small>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className={`home-focus ${focusMode ? 'on' : ''}`}>
+            <div className="home-focus-head">
+              <Music2 size={15} />
+              <span>{focusMode ? 'Currently vibing' : 'Focus Mode'}</span>
+              <span className="home-eq" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
+            </div>
+            <p>Deep work · governed AI systems</p>
+            <button onClick={() => setFocusMode((v) => !v)} aria-pressed={focusMode}>
+              {focusMode ? <Pause size={14} /> : <Play size={14} />}
+              {focusMode ? 'Pause focus' : 'Start focus'}
+            </button>
+          </div>
         </div>
+      </section>
 
-        <p className="selector-hint mono">← → select · enter ↵ open · keys 1 / 2 / 3 · your choice is remembered</p>
-      </div>
+      {/* ===== three modes ===== */}
+      <section className="home-section" aria-label="Choose how to enter">
+        <p className="home-eyebrow mono">02 · CHOOSE HOW YOU ENTER — KEYS 1 / 2 / 3</p>
+        <div className="home-modes">
+          {modes.map((m, i) => (
+            <button key={m.mode} ref={(el) => { portalRefs.current[i] = el; }} type="button"
+              className="home-mode" onClick={() => onChoose(m.mode)}
+              aria-label={`Enter ${m.title}`}>
+              <span className="home-mode-tag mono"><m.icon size={13} /> {m.tag}</span>
+              <b>{m.title}</b>
+              <small>{m.desc}</small>
+              <span className="home-mode-cta">enter <ArrowRight size={14} /></span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* ===== featured projects ===== */}
+      <section className="home-section" id="home-projects" aria-label="Featured projects">
+        <div className="home-sec-head">
+          <div>
+            <p className="home-eyebrow mono">03 · MY FEATURED PROJECTS</p>
+            <h2>Things I&apos;ve <em>Built</em></h2>
+            <p>Real interface engineering demos — hover or tap to play. Full repos live in Live Ops.</p>
+          </div>
+          <button className="home-cta-ghost" onClick={() => enterModule('work')}>
+            View All Projects <ArrowRight size={15} />
+          </button>
+        </div>
+        <div className="home-projects-grid">
+          <div className="home-demo-row">
+            {DEMOS.map((d) => (
+              <article key={d.id} className="home-demo">
+                <button type="button" className="home-demo-media"
+                  aria-label={`${playing === d.id ? 'Pause' : 'Play'} ${d.title} demo`}
+                  onMouseEnter={() => { if (!reduced) { demoRefs.current[d.id]?.play().catch(() => {}); setPlaying(d.id); } }}
+                  onMouseLeave={() => { demoRefs.current[d.id]?.pause(); setPlaying(null); }}
+                  onClick={() => {
+                    const v = demoRefs.current[d.id];
+                    if (!v) return;
+                    if (v.paused) { v.play().catch(() => {}); setPlaying(d.id); }
+                    else { v.pause(); setPlaying(null); }
+                  }}>
+                  <video ref={(el) => { demoRefs.current[d.id] = el; }}
+                    src={d.src} poster={d.poster} muted loop playsInline preload="none" />
+                  <span className="home-demo-play">{playing === d.id ? <Pause size={16} /> : <Play size={16} />}</span>
+                  <span className="home-demo-dur mono">{d.duration}</span>
+                </button>
+                <h3>{d.title}</h3>
+                <p>{d.desc.split(': ').slice(1).join(': ') || d.desc}</p>
+                <div className="home-demo-tags">{d.tags.map((t) => <i key={t}>{t}</i>)}</div>
+              </article>
+            ))}
+          </div>
+          <aside className="home-stats" aria-label="Proof in numbers">
+            <div><Cpu size={18} /><b>10+</b><span>Years in operations &amp; building</span></div>
+            <div><Building2 size={18} /><b>14</b><span>GCC branches led</span></div>
+            <div><ShieldCheck size={18} /><b>20</b><span>Verified Credly badges</span></div>
+            <div><Award size={18} /><b>{Math.round(MS_LEARN.xp / 1000)}k</b><span>Microsoft Learn XP · Level {MS_LEARN.level}</span></div>
+          </aside>
+        </div>
+      </section>
+
+      {/* ===== journey ===== */}
+      <section className="home-section" id="home-journey" aria-label="Journey">
+        <p className="home-eyebrow mono">04 · MY JOURNEY</p>
+        <h2>The Path That <em>Shaped Me</em></h2>
+        <ol className="home-path">
+          {JOURNEY.map((j) => (
+            <li key={j.year + j.role}>
+              <span className="home-path-year mono">{j.year}</span>
+              <i aria-hidden="true" />
+              <b>{j.role}</b>
+              <small>{j.place} · {j.proof}</small>
+              <em>{j.skill}</em>
+            </li>
+          ))}
+        </ol>
+        <div className="home-foot-cta">
+          <Image src="/images/avatar.webp" alt="Anand George" width={54} height={54} />
+          <div>
+            <b>Built to think. Designed to execute. Engineered to scale.</b>
+            <span>DigiNexAI · Dubai, UAE · <a href={LINKS.diginexai} target="_blank" rel="noreferrer">diginexai.dev ↗</a></span>
+          </div>
+          <button className="home-cta-primary" onClick={() => enterModule('connect')}>
+            Let&apos;s Work Together <ArrowRight size={15} />
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

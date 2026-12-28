@@ -323,7 +323,7 @@ export default function Home() {
       <a className="skip" href="#main">Skip to content</a>
       <NeuralCanvas /><div className="hexgrid" aria-hidden="true" /><div className="vignette" aria-hidden="true" />
 
-      {view === 'selector' && <ModeSelector onChoose={chooseMode} />}
+      {view === 'selector' && <ModeSelector onChoose={chooseMode} onEnterModule={(id) => { setMod(id as ModuleId); chooseMode('live'); }} />}
 
       {view === 'cinematic' && (
         <>
@@ -923,13 +923,12 @@ export default function Home() {
 
       </>)}
 
-      {/* global NEXUS companion: runs/jumps with scroll in every mode */}
-      {view !== 'world' && <NexusCompanion
+      {/* NEXUS companion in modes (home has rooftop NEXUS, no duplicate) */}
+      {view !== 'world' && view !== 'selector' && <NexusCompanion
         mode={view}
         contextKey={`${view}:${mod}`}
         tip={
-          view === 'selector' ? 'Pick a mode! Keys 1 · 2 · 3 🎮'
-          : view === 'cinematic' ? 'Scroll the film 🎬'
+          view === 'cinematic' ? 'Scroll the film 🎬'
           : mod === 'security' ? '20 verified badges! 🏅'
           : mod === 'connect' ? 'Say hello 👋'
           : mod === 'work' ? 'Watch the demos ▶'
