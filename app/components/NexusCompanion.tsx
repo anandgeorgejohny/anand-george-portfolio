@@ -89,6 +89,10 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   const badgeDoneRef = useRef(false);
   const [atBadges, setAtBadges] = useState(false);
   const badgeActiveRef = useRef(false);
+  const badgeIndexRef = useRef<number | null>(null);
+  const badgeRafRef = useRef(0);
+  const badgeTrackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [badgeTracking, setBadgeTracking] = useState(false);
   const preBadgePosRef = useRef<{ x: number; y: number } | null>(null);
   const posRef = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => { posRef.current = pos; }, [pos]);
@@ -126,42 +130,85 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
     };
   }, []);
 
-  const moveToBadge = useCallback((index: number) => {
-    const el = rootRef.current; if (!el) return;
+  /* anchored stance at the wall: feet = current card bottom, body LEFT
+     of the card with only his pushing hands overlapping its left edge.
+     Pure function of the card rect, so it can be recomputed on every
+     scroll/resize frame while the sequence runs. */
+  const computeBadgePos = useCallback((index: number) => {
     const grid = document.querySelector('.cred-front-grid');
     const card = grid?.children[Math.min(index, (grid?.children.length ?? 1) - 1)] as HTMLElement | undefined;
-    if (!grid || !card) return;
+    if (!grid || !card) return null;
+    const mobile = window.innerWidth <= 820;
+    const w = mobile ? 52 : 76;
+    const h = mobile ? 118 : 166;
+    const cr = card.getBoundingClientRect();
+    return {
+      x: Math.min(Math.max(8, cr.left - w + 12), Math.max(8, window.innerWidth - w - 8)),
+      y: Math.min(Math.max(8, cr.bottom - h + 4), Math.max(8, window.innerHeight - h - 12)),
+    };
+  }, []);
+
+  const moveToBadge = useCallback((index: number) => {
+    const el = rootRef.current; if (!el) return;
+    const target = computeBadgePos(index);
+    if (!target) return;
+    badgeIndexRef.current = index;
     if (!badgeActiveRef.current) {
       badgeActiveRef.current = true;
       preBadgePosRef.current = posRef.current;
       const r = el.getBoundingClientRect();
       setPos({ x: r.left, y: r.top }); /* anchor in left/top so transition can run */
     }
-    /* smaller stance at the wall (CSS .nc-at-badges): feet aligned to
-       the card bottom, body LEFT of the card with only his pushing
-       hands overlapping its left edge around mid/lower-mid height,
-       head well below the card heading — never covering it */
-    const mobile = window.innerWidth <= 820;
-    const w = mobile ? 52 : 76;
-    const h = mobile ? 118 : 166;
-    const cr = card.getBoundingClientRect();
-    const x = cr.left - w + 12;
-    const y = cr.bottom - h + 4;
     requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!badgeActiveRef.current || badgeIndexRef.current !== index) return;
       setAtBadges(true);
-      setPos({
-        x: Math.min(Math.max(8, x), Math.max(8, window.innerWidth - w - 8)),
-        y: Math.min(Math.max(64, y), Math.max(64, window.innerHeight - h - 12)),
-      });
+      /* recompute at glide time: the page may have scrolled since dispatch */
+      setPos(computeBadgePos(index) ?? target);
     }));
-  }, []);
+  }, [computeBadgePos]);
+
   const restoreFromBadges = useCallback(() => {
     if (!badgeActiveRef.current) return;
     badgeActiveRef.current = false;
+    badgeIndexRef.current = null;
+    setBadgeTracking(false);
     setAtBadges(false);
     setPos(preBadgePosRef.current ? clampPos(preBadgePosRef.current) : null);
     preBadgePosRef.current = null;
   }, [clampPos]);
+
+  /* While the badge sequence runs, his fixed left/top must track the
+     card as the page scrolls/resizes — recompute on rAF (coalesced),
+     transition disabled via .nc-badge-tracking so he never lags/drifts
+     behind the card. Glide transition returns once scrolling settles,
+     for the hop to the next card. */
+  useEffect(() => {
+    const schedule = () => {
+      if (!badgeActiveRef.current || badgeIndexRef.current === null) return;
+      setBadgeTracking(true);
+      if (badgeTrackTimer.current) clearTimeout(badgeTrackTimer.current);
+      badgeTrackTimer.current = setTimeout(() => setBadgeTracking(false), 180);
+      if (badgeRafRef.current) return;
+      badgeRafRef.current = requestAnimationFrame(() => {
+        badgeRafRef.current = 0;
+        if (!badgeActiveRef.current || badgeIndexRef.current === null) return;
+        const next = computeBadgePos(badgeIndexRef.current);
+        if (!next) return;
+        const cur = posRef.current;
+        if (!cur || Math.abs(cur.x - next.x) > 0.5 || Math.abs(cur.y - next.y) > 0.5) {
+          setPos(next);
+        }
+      });
+    };
+    document.addEventListener('scroll', schedule, { passive: true, capture: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      document.removeEventListener('scroll', schedule, { capture: true });
+      window.removeEventListener('resize', schedule);
+      if (badgeRafRef.current) cancelAnimationFrame(badgeRafRef.current);
+      if (badgeTrackTimer.current) clearTimeout(badgeTrackTimer.current);
+    };
+  }, [computeBadgePos]);
 
   const spawnFloaters = useCallback((count = 3) => {
     if (reduced) return;
@@ -330,9 +377,19 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
     };
     const onBadge = (e: Event) => {
       const d = (e as CustomEvent).detail as {
-        phase: 'struggle' | 'pop' | 'done'; style: string; index: number; total: number;
+        phase: 'struggle' | 'pop' | 'done' | 'pause'; style: string; index: number; total: number;
       };
-      if (!d || ['run', 'jump', 'double'].includes(stateRef.current)) return;
+      if (!d) return;
+      if (d.phase === 'pause') {
+        /* badge section dropped below 30% visible: sequence is paused
+           in CredentialShowcase — clear the bubble (never point at an
+           off-screen card) and walk back to his corner until resume */
+        setBubble(null);
+        if (stateRef.current.startsWith('badge-')) set('idle');
+        restoreFromBadges();
+        return;
+      }
+      if (['run', 'jump', 'double'].includes(stateRef.current)) return;
       poke();
       if (d.phase === 'struggle') {
         badgeDoneRef.current = false;
@@ -435,12 +492,15 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       const reversed = nd !== lastDir && stateRef.current === 'run';
       lastDir = nd;
       setDir(nd);
-      if (badgeActiveRef.current && Math.abs(dy) > 24) restoreFromBadges();
-      else if (posRef.current && !badgeActiveRef.current) {
+      if (posRef.current && !badgeActiveRef.current) {
         const c = clampPos(posRef.current);
         if (c.x !== posRef.current.x || c.y !== posRef.current.y) setPos(c);
       }
-      const busy = ['shy', 'dance', 'celebrate', 'enter'].includes(stateRef.current);
+      /* during the badge sequence scroll only re-anchors him to the
+         card (tracking effect above); it must not flip him into
+         run/jump/skid or the tour loses its place */
+      const busy = badgeActiveRef.current
+        || ['shy', 'dance', 'celebrate', 'enter'].includes(stateRef.current);
       if (!busy) {
         if (v > 1500 && Date.now() - lastJump.current > 1100) jump('run', true);
         else if (v > 850 && Date.now() - lastJump.current > 1000) jump('run');
@@ -474,7 +534,8 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       poke();
       const nd: 1 | -1 = dirY > 0 ? 1 : -1;
       setDir(nd); setSpeed(0.7);
-      if (!['shy','dance','celebrate','enter','jump','double','land'].includes(stateRef.current)) {
+      if (!badgeActiveRef.current
+        && !['shy','dance','celebrate','enter','jump','double','land'].includes(stateRef.current)) {
         if (Math.abs(dirY) > 140 && Date.now() - lastJump.current > 1000) jump('run');
         else set('run');
       }
@@ -589,6 +650,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
 
   useEffect(() => {
     const clamp = () => {
+      if (badgeActiveRef.current) return; /* tracking effect re-anchors */
       if (window.innerWidth <= 820) { setPos(null); return; }
       const el = rootRef.current;
       setPos((p) => {
@@ -633,7 +695,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   return (
     <div
       ref={rootRef}
-      className={`nexus-companion nc-${state}${atBadges ? ' nc-at-badges' : ''}`} data-nexus-state={state} data-state={state} data-dir={dir} data-facing={running ? (dir === 1 ? 'right' : 'left') : 'front'}
+      className={`nexus-companion nc-${state}${atBadges ? ' nc-at-badges' : ''}${badgeTracking ? ' nc-badge-tracking' : ''}`} data-nexus-state={state} data-state={state} data-dir={dir} data-facing={running ? (dir === 1 ? 'right' : 'left') : 'front'}
       style={{
         ...(pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : {}),
         ['--nc-speed' as string]: speed.toFixed(2),

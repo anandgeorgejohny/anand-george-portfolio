@@ -2261,3 +2261,21 @@ footer{border-top:1px solid var(--line);margin-top:3.5rem;padding-top:1.4rem;dis
   .nexus-companion.nc-at-badges .nc-body{width:52px;height:118px;max-height:118px}
   .nexus-companion.nc-at-badges .nc-bubble{left:0;right:auto;max-width:150px}
 }
+
+/* ===== ROUND 8 badge anchoring + skid brightness 2026-12-28 ===== */
+/* While scrolling during the badge sequence his position is recomputed
+   per rAF from the card rect — no glide transition, or he lags/drifts
+   behind the card. Transition returns when scrolling settles. */
+.nexus-companion.nc-at-badges.nc-badge-tracking{transition:none}
+/* Skid / sudden-stop body was reading as a dark silhouette: lift the
+   clip and the sprite fallback, stronger cyan glow outline. */
+.nc-stop .nc-action-video.on,.nc-skid .nc-action-video.on{opacity:1!important;
+  filter:brightness(1.35) contrast(1.05)
+    drop-shadow(0 0 14px rgba(0,200,255,.8))
+    drop-shadow(0 0 32px rgba(0,200,255,.45))
+    drop-shadow(0 10px 16px rgba(0,0,0,.55))}
+.nc-skid .nc-anim img.on{opacity:1!important;
+  filter:brightness(1.35) contrast(1.05)
+    drop-shadow(0 0 14px rgba(0,200,255,.8))
+    drop-shadow(0 0 32px rgba(0,200,255,.45))
+    drop-shadow(0 14px 18px rgba(0,0,0,.6))}
