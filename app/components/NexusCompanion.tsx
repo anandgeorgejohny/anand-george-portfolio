@@ -2,7 +2,6 @@
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { POSES, type Pose } from './Character';
-import NexusVideo from './NexusVideo';
 
 /* Global persistent NEXUS companion — realistic animated video when idle/
    excited, cutout sprites for reactions (crossfaded). Rich animation
@@ -22,7 +21,6 @@ const SPRITE: Record<State, Pose> = {
   land: 'walk', skid: 'walk', shy: 'shy', celebrate: 'shy',
 };
 const SPRITES: Pose[] = ['side', 'walk', 'wave', 'shy'];
-const VIDEO_STATES: State[] = ['idle', 'wave'];
 const IDLE_BEHAVIOURS: { s: State; ms: number }[] = [
   { s: 'look', ms: 2600 }, { s: 'wave', ms: 2300 }, { s: 'dance', ms: 3200 },
   { s: 'peek', ms: 2400 }, { s: 'look', ms: 2600 }, { s: 'dance', ms: 3200 },
@@ -155,7 +153,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   useEffect(() => {
     poke();
     setBubble(tip);
-    const t = setTimeout(() => setBubble(null), 5600);
+    const t = setTimeout(() => setBubble(null), 3400);
     if (!firstCtx.current && !reduced && stateRef.current !== 'sleep') {
       jump('wave');
       later(() => { if (stateRef.current === 'wave') set('idle'); }, 2400);
@@ -184,65 +182,63 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       if (next && next !== last) {
         last = next;
         setBubble(next);
-        later(() => setBubble((b) => (b === next ? null : b)), 5600);
+        later(() => setBubble((b) => (b === next ? null : b)), 3400);
       }
     }, 700);
     return () => clearInterval(id);
   }, [mode, later]);
 
-  /* scroll -> run (lean + dust + speed lines) / double-jump / skid sparks */
+  /* scroll -> run / jump / skid. Delta-based and immediate: ANY scroll
+     movement (window or inner container, captured at document) puts him
+     into run with the cut-walk sprite; fast flicks jump. */
   useEffect(() => {
     if (reduced || hidden) return;
     let lastY = window.scrollY;
     let lastT = performance.now();
-    let vel = 0;
     let lastDir: 1 | -1 = 1;
-    let raf = 0;
     let stopTimer: ReturnType<typeof setTimeout> | null = null;
-    const onScroll = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const now = performance.now();
-        const y = window.scrollY;
-        const dt = Math.max(16, now - lastT);
-        vel = vel * 0.55 + ((y - lastY) / dt) * 1000 * 0.45;
-        lastY = y; lastT = now;
-        const v = Math.abs(vel);
-        if (v <= 90) return;
-        poke();
-        if (stateRef.current === 'sleep') { wake(); return; }
-        setSpeed(Math.min(1, v / 2200));
-        const nd: 1 | -1 = vel > 0 ? 1 : -1;
-        const reversed = nd !== lastDir && stateRef.current === 'run';
-        lastDir = nd;
-        setDir(nd);
-        const busy = ['shy', 'dance', 'celebrate', 'enter'].includes(stateRef.current);
-        if (busy) return;
-        if (v > 3400 && Date.now() - lastJump.current > 1500) {
-          jump('run', true); /* fast flick = double-jump */
-        } else if (v > 2400 && Date.now() - lastJump.current > 1400) {
-          jump('run');
-        } else if (reversed) {
-          set('skid'); /* direction reverse: skid with sparks */
-          later(() => { if (stateRef.current === 'skid') set('run'); }, 380);
-        } else if (stateRef.current !== 'jump' && stateRef.current !== 'double'
-          && stateRef.current !== 'land' && stateRef.current !== 'skid') {
-          set('run');
+    const onScroll = (e: Event) => {
+      const target = e.target as (Document | HTMLElement | null);
+      const y = target && target !== document && target !== (window as unknown as EventTarget)
+        && typeof (target as HTMLElement).scrollTop === 'number'
+        ? (target as HTMLElement).scrollTop : window.scrollY;
+      const now = performance.now();
+      const dy = y - lastY;
+      const dt = Math.max(16, now - lastT);
+      lastY = y; lastT = now;
+      if (Math.abs(dy) < 1) return;
+      const vel = (dy / dt) * 1000;
+      const v = Math.abs(vel);
+      poke();
+      if (stateRef.current === 'sleep') { wake(); return; }
+      setSpeed(Math.min(1, v / 1800));
+      const nd: 1 | -1 = dy > 0 ? 1 : -1;
+      const reversed = nd !== lastDir && stateRef.current === 'run';
+      lastDir = nd;
+      setDir(nd);
+      const busy = ['shy', 'dance', 'celebrate', 'enter'].includes(stateRef.current);
+      if (!busy) {
+        if (v > 2600 && Date.now() - lastJump.current > 1500) jump('run', true);
+        else if (v > 1700 && Date.now() - lastJump.current > 1400) jump('run');
+        else if (reversed) {
+          set('skid');
+          later(() => { if (stateRef.current === 'skid') set('run'); }, 320);
+        } else if (!['jump', 'double', 'land', 'skid'].includes(stateRef.current)) set('run');
+      }
+      if (stopTimer) clearTimeout(stopTimer);
+      stopTimer = setTimeout(() => {
+        if (stateRef.current === 'run') {
+          set('skid');
+          later(() => { if (stateRef.current === 'skid') set('idle'); }, 320);
         }
-        if (stopTimer) clearTimeout(stopTimer);
-        stopTimer = setTimeout(() => {
-          if (stateRef.current === 'run') {
-            set('skid');
-            later(() => { if (stateRef.current === 'skid') set('idle'); }, 360);
-          }
-          setSpeed(0);
-        }, 160);
-      });
+        setSpeed(0);
+      }, 220);
     };
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
+      document.removeEventListener('scroll', onScroll, { capture: true });
       window.removeEventListener('scroll', onScroll);
-      cancelAnimationFrame(raf);
       if (stopTimer) clearTimeout(stopTimer);
     };
   }, [reduced, hidden, jump, later, poke, set, wake]);
@@ -353,12 +349,11 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   }
 
   const pose = SPRITE[state];
-  const videoActive = VIDEO_STATES.includes(state);
   const running = state === 'run' || state === 'skid' || state === 'land';
   return (
     <div
       ref={rootRef}
-      className={`nexus-companion nc-${state}`}
+      className={`nexus-companion nc-${state}`} data-nexus-state={state}
       style={{
         ...(pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : {}),
         ['--nc-speed' as string]: speed.toFixed(2),
@@ -416,12 +411,10 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
                 width={POSES[p].w}
                 height={POSES[p].h}
                 sizes="120px"
-                className={p === pose && !videoActive ? 'on' : ''}
+                className={p === pose ? 'on' : ''}
                 priority={p === 'side'}
               />
             ))}
-            <NexusVideo active={videoActive} className="nc-video"
-              label="Animated NEXUS companion" />
           </span>
         </span>
       </button>

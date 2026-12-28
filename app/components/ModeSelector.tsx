@@ -5,7 +5,6 @@ import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Building2, Clapperboard, Play } from 'lucide-react';
 import { SelectorCredentialStrip } from './CredentialShowcase';
 import { NLogoChip } from './Character';
-import NexusVideo from './NexusVideo';
 
 export type Mode = 'live' | 'cinematic' | 'world';
 const MODE_ORDER: Mode[] = ['live', 'cinematic', 'world'];
@@ -88,15 +87,7 @@ export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void
             initial={reduced ? false : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.5, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
             <Image src="/images/hero.webp" alt="Portrait of Anand George" width={540} height={675} priority />
-            <span className="corner c-tl" /><span className="corner c-tr" /><span className="corner c-bl" /><span className="corner c-br" />
-            <span className="selector-mascot-wrap">
-              <NexusVideo priority interactive className="selector-mascot-video" hint="tap me 👋" />
-              <span className="mascot-sparkles" aria-hidden="true"><i>✨</i><i>⚡</i><i>✨</i><i>💚</i></span>
-              {hovered && (
-                <span className="mascot-bubble" role="status" key={hovered}>{PORTAL_LINES[hovered]}</span>
-              )}
-            </span>
-            <figcaption><span className="rec">● REC</span> OPERATOR · IDENTITY VERIFIED ✓</figcaption>
+            <span className="corner c-tl" /><span className="corner c-tr" /><span className="corner c-bl" /><span className="corner c-br" />            <figcaption><span className="rec">● REC</span> OPERATOR · IDENTITY VERIFIED ✓</figcaption>
           </motion.figure>
         </div>
 
@@ -161,7 +152,6 @@ export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void
                   <i key={i} style={{ height: `${h}%` }} />
                 ))}
               </span>
-              <Image src="/character/cut-walk.webp" alt="" width={441} height={960} className="wp-side" sizes="120px" />
             </span>
             <span className="portal-body">
               <span className="portal-tag"><Building2 size={13} /> MODE 03 · NIGHT CITY</span>

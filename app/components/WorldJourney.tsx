@@ -11,7 +11,6 @@ import { DEMOS, EMAIL, JOURNEY, LAYERS, LINKS, type Demo } from '@/content/data'
 import { CREDLY_BADGES_BY_VALUE, MS_LEARN } from '@/content/credentials';
 import { BadgeArt } from './CredentialShowcase';
 import { CharacterPose, type Pose } from './Character';
-import NexusVideo from './NexusVideo';
 
 type Props = {
   onEnterLive: () => void;
@@ -72,23 +71,13 @@ function CharacterTraveller({ active, walking, facing }: {
     const t = setTimeout(() => setArrived(false), 820);
     return () => clearTimeout(t);
   }, [active]);
+  const pose: Pose = walking ? 'walk' : STOP_POSES[active];
   return (
-    <div className={`char-traveller ${walking ? 'walking' : 'idle'} ${facing === 1 ? 'face-right' : 'face-left'} ${arrived ? 'arrived' : ''}`}>
+    <div className={`char-traveller ${walking ? 'walking' : 'idle'} ${facing === 1 ? 'face-right' : 'face-left'} ${arrived ? 'arrived' : ''}`} data-nexus-traveller={pose}>
       {arrived && <span className="world-arrive-fx" aria-hidden="true"><i>✨</i><i>⚡</i><i>✨</i></span>}
       <span className="operator-shadow" aria-hidden="true" />
-      <NexusVideo active={!walking} className="world-traveller-video"
-        label="Animated NEXUS character on the rooftop" />
-      <span className={`world-traveller-run ${walking ? 'on' : ''}`} aria-hidden="true"
-        style={{ transform: `scaleX(${-facing})` }}>
-        <CharacterPose pose="walk" sizes="180px" />
-      </span>
-      {/* pose hologram per stop: wave / inspect / keyboard / walk / shy */}
-      <span className={`world-pose-holo ${walking ? '' : 'on'}`} aria-hidden="true">
-        {STOP_POSES.map((pose, i) => (
-          <span key={pose + i} className={`world-pose-mini ${active === i ? 'on' : ''}`}>
-            <CharacterPose pose={pose} sizes="84px" />
-          </span>
-        ))}
+      <span className="world-traveller-sprite" style={{ transform: walking ? `scaleX(${-facing})` : undefined }}>
+        <CharacterPose pose={pose} sizes="150px" />
       </span>
     </div>
   );

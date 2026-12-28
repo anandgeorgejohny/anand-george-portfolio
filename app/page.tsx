@@ -13,7 +13,7 @@ import { VerifiedCredentials } from './components/CredentialShowcase';
 import CinematicStory from './components/CinematicStory';
 import ModeSelector, { type Mode } from './components/ModeSelector';
 import WorldJourney from './components/WorldJourney';
-import { CharacterPose, NLogoChip } from './components/Character';
+import { NLogoChip } from './components/Character';
 import NexusCompanion from './components/NexusCompanion';
 
 
@@ -108,20 +108,7 @@ function Scramble({ text }: { text: string }) {
 }
 
 function Counter({ value, suffix }: { value: number; suffix: string }) {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setN(value); return; }
-    const t0 = performance.now();
-    let raf = 0;
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - t0) / 1300);
-      setN(Math.round(value * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
-  return <span>{n}{suffix}</span>;
+  return <span>{value}{suffix}</span>;
 }
 
 function DubaiClock() {
@@ -198,7 +185,7 @@ function IdentityTerminal() {
 const QA: { k: string[]; a: string }[] = [
   { k: ['team', 'lead', 'manage', 'branch'], a: 'Anand directed Study Abroad operations across 14 GCC branches at DM Immigration Consultants, leading a team of 10+ and acting as final escalation point for sensitive cases.' },
   { k: ['azure', 'microsoft'], a: 'Microsoft Learn Level 10 — 132,150 XP, 91 module badges, 19 learning-path trophies (Azure architecture, Defender XDR, AI agents). Learning progress, labelled honestly — verify at learn.microsoft.com/en-us/users/agm-dev. See the security.soc module.' },
-  { k: ['security', 'cyber', 'cloud', 'soc', 'credly', 'badge', 'certif'], a: '20 verified Credly badges demonstrated in the security.soc module — OPSWAT ICIP (critical infrastructure), Harness Security Testing Orchestration, Cisco Introduction to Cybersecurity, Linux Foundation AI governance/MCP/Kubernetes, Databricks. Every badge links to its Credly verification page.' },
+  { k: ['security', 'cyber', 'cloud', 'soc', 'credly', 'badge', 'certif'], a: '20 verified Credly badges demonstrated in the security.soc module — OPSWAT ICIP (critical infrastructure), Harness Security Testing Orchestration, Cisco Introduction to Cybersecurity, Linux Foundation JavaScript Security / Secure AI-ML Development, Databricks AI Security. Every badge links to its Credly verification page.' },
   { k: ['diginexai', 'company', 'build'], a: 'DigiNexAI builds connected AI systems in four layers — ASSIST (grounded assistants), FLOW (automation with human override), ETHERA (data intelligence), SYNAPSE (connected dashboards). diginexai.dev' },
   { k: ['stack', 'tech', 'language', 'code', 'next'], a: 'TypeScript / Next.js / Tailwind, Python, Node.js, Java, C/C++. 30 public repos at github.com/anandgeorgejohny — Eurovina is the flagship Next.js build.' },
   { k: ['experience', 'years', 'career', 'background'], a: '10+ years since 2016: VFS Global → ATS → Forty Travels → Cox & Kings → DM Immigration (14 branches) → Global Axis transformation lead → DigiNexAI builder. MBA + B.Com (Computer Applications).' },
@@ -463,7 +450,6 @@ export default function Home() {
                     <Image src="/images/hero.webp" alt="Portrait of Anand George" width={540} height={675} priority />
                     <div className="scanline" aria-hidden="true" />
                     <span className="corner c-tl" /><span className="corner c-tr" /><span className="corner c-bl" /><span className="corner c-br" />
-                    <CharacterPose pose="wave" className="hero-mascot" sizes="104px" />
                     <figcaption className="feed-hud">
                       <span><span className="rec">● REC</span> CAM_01 · OPERATOR</span>
                       <span className="green">✓ IDENTITY VERIFIED · 99.2%</span>
@@ -708,7 +694,6 @@ export default function Home() {
                       <span className="blip" style={{ top: '70%', left: '68%', animationDelay: '2s' }} />
                       <span className="blip" style={{ top: '38%', left: '24%', animationDelay: '2.7s' }} />
                     </div>
-                    <CharacterPose pose="inspect" className="soc-mascot" sizes="112px" />
                     <p className="mono" style={{ fontSize: '.78rem', color: 'var(--muted)', textAlign: 'center' }}>
                       <span className="green">● SWEEP ACTIVE</span> · perimeter: credentials · anomalies: 0
                     </p>
@@ -806,7 +791,7 @@ export default function Home() {
                 {head('LAB.AI', 'Agent console — Ask AGM answers only from verified profile data, streaming token-style. Out-of-scope questions escalate to a human. That guardrail is the product.')}
                 <div className="lab-grid">
                   <div className="panel agent">
-                    <div className="panel-head"><CharacterPose pose="confused" className={`agent-avatar ${streaming ? 'thinking' : ''}`} sizes="44px" /> agm-agent · model: grounded-rag-v1
+                    <div className="panel-head"><NLogoChip size={30} /> agm-agent · model: grounded-rag-v1
                       <span className="spacer">{streaming ? '● streaming…' : '● idle'}</span></div>
                     <div className="agent-msgs" ref={msgsRef} aria-live="polite">
                       {msgs.map((m, i) => (
@@ -939,13 +924,12 @@ export default function Home() {
       </>)}
 
       {/* global NEXUS companion: runs/jumps with scroll in every mode */}
-      <NexusCompanion
+      {view !== 'world' && <NexusCompanion
         mode={view}
         contextKey={`${view}:${mod}`}
         tip={
           view === 'selector' ? 'Pick a mode! Keys 1 · 2 · 3 🎮'
           : view === 'cinematic' ? 'Scroll the film 🎬'
-          : view === 'world' ? 'Scroll — I’ll walk the rooftops 🌆'
           : mod === 'security' ? '20 verified badges! 🏅'
           : mod === 'connect' ? 'Say hello 👋'
           : mod === 'work' ? 'Watch the demos ▶'
@@ -954,7 +938,7 @@ export default function Home() {
           : mod === 'journey' ? '2016 → now 📈'
           : 'I ran the operations. Now I build the intelligence.'
         }
-      />
+      />}
 
       <AnimatePresence>
         {demo && (

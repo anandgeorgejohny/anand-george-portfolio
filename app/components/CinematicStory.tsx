@@ -6,7 +6,7 @@ import { ArrowRight, Check, Copy, Download, Play } from 'lucide-react';
 import { DEMOS, EMAIL, LAYERS, LINKS } from '@/content/data';
 import { MS_LEARN, TOP_CREDLY_BADGES } from '@/content/credentials';
 import { BadgeArt, CinematicCredentialStrip } from './CredentialShowcase';
-import { CharacterPose, NLogoChip } from './Character';
+import { NLogoChip } from './Character';
 
 /* ============================================================
    CINEMATIC STORY — scroll the journey. 2016 → intelligence.
@@ -185,7 +185,6 @@ export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnt
             }}>{w}</span>
           ))}
         </div>
-        <CharacterPose pose="stressed" className="cine-char" sizes="(max-width: 820px) 128px, 210px" />
         <div className="cine-inner">
           <Reveal><p className="cine-kicker crimson">CHAPTER 03 · THE CHAOS</p></Reveal>
           <Reveal delay={0.1}><h2 className="cine-h">The system was<br /><em className="crimson">people + paper.</em></h2></Reveal>
@@ -225,7 +224,6 @@ export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnt
         <div className="cine-inner">
           <Reveal><p className="cine-kicker">CHAPTER 05 · THE SYSTEM · DIGINEXAI</p></Reveal>
           <Reveal delay={0.1}><h2 className="cine-h">Four layers.<br /><em>One intelligence.</em></h2></Reveal>
-          <Reveal delay={0.15}><CharacterPose pose="keyboard" className="cine-char cine-system-char" sizes="(max-width: 820px) 150px, 200px" /></Reveal>
           <div className="cine-layers">
             {LAYERS.map((l, i) => (
               <Reveal key={l.id} delay={0.12 * i}>
@@ -297,7 +295,6 @@ export default function CinematicStory({ onEnterLive, onEnterSecurity }: { onEnt
 
       {/* Finale */}
       <section className="cine-chapter cine-finale" data-chapter={6} aria-label="Finale">
-        <CharacterPose pose="bubble" className="cine-char cine-finale-char" sizes="(max-width: 820px) 118px, 190px" />
         <span className="cine-hearts" aria-hidden="true"><i>💚</i><i>✨</i><i>💙</i><i>✨</i><i>💚</i></span>
         <figure className="cine-finale-media">
           <Image src="/images/bw-portrait.webp" alt="Black-and-white studio portrait of Anand George" width={384} height={688} loading="lazy" sizes="(max-width: 720px) 60vw, 520px" />
