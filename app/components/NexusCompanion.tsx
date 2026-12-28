@@ -80,6 +80,14 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   const [alphaOk, setAlphaOk] = useState(false);
   const runVideoRef = useRef<HTMLVideoElement>(null);
   const stopVideoRef = useRef<HTMLVideoElement>(null);
+  const jumpVideoRef = useRef<HTMLVideoElement>(null);
+  const idleVideoRef = useRef<HTMLVideoElement>(null);
+  const badgeVideoRef = useRef<HTMLVideoElement>(null);
+  /* which action clip is actually playing — sprite stays visible until
+     then, so a still-loading clip never leaves a blank companion */
+  const [playingKey, setPlayingKey] = useState<string | null>(null);
+  const badgeDoneRef = useRef(false);
+  const prevStateRef = useRef<State>('enter');
 
   const stateRef = useRef<State>('enter');
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -113,16 +121,28 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
 
   const land = useCallback((then: State) => {
     set('land');
-    later(() => { if (stateRef.current === 'land') set(then); }, 340);
+    later(() => {
+      if (stateRef.current !== 'land') return;
+      set(then);
+      if (then === 'run') {
+        later(() => {
+          if (stateRef.current === 'run' && Date.now() - lastActivity.current > 700) {
+            set(alphaOkRef.current ? 'stop' : 'idle');
+          }
+        }, 1000);
+      }
+    }, 340);
   }, [later, set]);
 
   const jump = useCallback((then: State = 'idle', dbl = false) => {
     if (reduced) return;
     lastJump.current = Date.now();
     set(dbl ? 'double' : 'jump');
+    /* jump clip is 3.4s: at 2.2x/1.7x it needs ~1.55s/2s on screen */
+    const ms = alphaOkRef.current ? (dbl ? 2000 : 1550) : (dbl ? 980 : 680);
     later(() => {
       if (stateRef.current === 'jump' || stateRef.current === 'double') land(then);
-    }, dbl ? 980 : 680);
+    }, ms);
   }, [land, later, reduced, set]);
 
   const wake = useCallback(() => {
@@ -166,37 +186,76 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /* transparent VP9-alpha action videos: run loop while scrolling,
-     sudden-stop once on settle. Safari has no reliable WebM alpha, so
-     it (and any no-VP9 browser) keeps the cutout sprite fallback. */
+  /* transparent VP9-alpha action videos (Anand-supplied, pink-keyed):
+     scroll = run loop, settle = sudden-stop once, then idle loop;
+     flick/tap = jump clip; badge sequence = push->hold badge clip.
+     Safari has no reliable WebM alpha, so it (and any no-VP9 browser)
+     keeps the cutout sprite fallback for every state. */
   useEffect(() => {
     const v = document.createElement('video');
     const safari = /Apple/.test(navigator.vendor) && !/Chrome|Chromium|Edg/.test(navigator.userAgent);
     setAlphaOk(!safari && v.canPlayType('video/webm; codecs="vp9"') !== '');
   }, []);
+  const videoKeyFor = useCallback((st: State): string | null => {
+    if (st === 'run') return 'run';
+    if (st === 'stop') return 'stop';
+    if (st === 'jump' || st === 'double') return 'jump';
+    if (st === 'idle' || st === 'look') return 'idle';
+    if (st.startsWith('badge-')) return 'badge';
+    if (st === 'celebrate' && badgeDoneRef.current) return 'badge';
+    return null;
+  }, []);
   useEffect(() => {
-    const run = runVideoRef.current;
-    const stop = stopVideoRef.current;
-    if (!alphaOk || hidden) { run?.pause(); stop?.pause(); return; }
-    if (state === 'run' && run) {
-      run.playbackRate = 0.85 + speed * 0.9;
-      run.play().catch(() => setAlphaOk(false));
-    } else run?.pause();
-    if (state === 'stop' && stop) {
-      stop.currentTime = 0;
-      stop.playbackRate = 2; /* 6s clip -> ~3s skid-to-thumbs-up */
-      stop.play().catch(() => setAlphaOk(false));
-    } else stop?.pause();
-  }, [alphaOk, hidden, state, speed]);
+    const videos: Record<string, HTMLVideoElement | null> = {
+      run: runVideoRef.current, stop: stopVideoRef.current,
+      jump: jumpVideoRef.current, idle: idleVideoRef.current,
+      badge: badgeVideoRef.current,
+    };
+    const entered = prevStateRef.current !== state;
+    prevStateRef.current = state;
+    if (!alphaOk || hidden || reduced) {
+      Object.values(videos).forEach((v) => v?.pause());
+      return;
+    }
+    const active = videoKeyFor(state);
+    Object.entries(videos).forEach(([k, v]) => { if (v && k !== active) v.pause(); });
+    if (!active) return;
+    const v = videos[active];
+    if (!v) return;
+    if (active === 'run') v.playbackRate = 0.85 + speed * 0.9;
+    if (active === 'stop' && entered) { v.currentTime = 0; v.playbackRate = 1.6; }
+    if (active === 'jump' && entered) {
+      v.currentTime = 0;
+      v.playbackRate = state === 'double' ? 1.7 : 2.2;
+    }
+    if (active === 'badge') {
+      if (state === 'celebrate' && entered) {
+        /* sequence done: jump to the glowing-badge hold */
+        v.currentTime = 6.2; v.playbackRate = 1;
+      } else if (v.paused) {
+        /* first struggle (or resume after scroll-away / clip ended):
+           push from the start; mid-sequence state changes keep it rolling */
+        if (v.ended || entered) v.currentTime = 0;
+        v.playbackRate = 1.5;
+      }
+    }
+    if (v.paused) v.play().catch(() => setAlphaOk(false));
+  }, [alphaOk, hidden, reduced, state, speed, videoKeyFor]);
   useEffect(() => {
     const onVis = () => {
-      if (document.hidden) { runVideoRef.current?.pause(); stopVideoRef.current?.pause(); }
-      else if (stateRef.current === 'run') runVideoRef.current?.play().catch(() => {});
-      else if (stateRef.current === 'stop') stopVideoRef.current?.play().catch(() => {});
+      const videos = [runVideoRef, stopVideoRef, jumpVideoRef, idleVideoRef, badgeVideoRef];
+      if (document.hidden) {
+        videos.forEach((r) => r.current?.pause());
+      } else {
+        const key = videoKeyFor(stateRef.current);
+        const ref = { run: runVideoRef, stop: stopVideoRef, jump: jumpVideoRef, idle: idleVideoRef, badge: badgeVideoRef }[key ?? ''];
+        const v = ref?.current;
+        if (v && !v.ended) v.play().catch(() => {});
+      }
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
-  }, []);
+  }, [videoKeyFor]);
 
   /* automatic badge struggle: CredentialShowcase dispatches nexus-badge
      events as each badge is worked loose; he pushes / pulls / shoves in
@@ -214,6 +273,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       if (!d || ['run', 'jump', 'double'].includes(stateRef.current)) return;
       poke();
       if (d.phase === 'struggle') {
+        badgeDoneRef.current = false;
         set(`badge-${d.style}` as State);
         setBubble(`${d.index + 1}/${d.total} — ${PHRASES[d.style] ?? 'heave! 💪'}`);
       } else if (d.phase === 'pop') {
@@ -222,6 +282,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
         spawnFloaters(2);
         later(() => { if (stateRef.current === 'badge-pop') set('idle'); }, 760);
       } else {
+        badgeDoneRef.current = true;
         set('celebrate');
         setConfettiKey((k) => k + 1);
         spawnFloaters(4);
@@ -482,7 +543,16 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
 
   const pose = SPRITE[state];
   const running = state === 'run' || state === 'skid' || state === 'land';
-  const videoActive = alphaOk && (state === 'run' || state === 'stop');
+  const activeVideo = alphaOk && !reduced ? videoKeyFor(state) : null;
+  /* sprite hides only once the clip is really playing (no blank gap) */
+  const videoActive = !!activeVideo && playingKey === activeVideo;
+  const clipProps = (key: string) => ({
+    className: `nc-action-video ${activeVideo === key ? 'on' : ''}`,
+    muted: true, playsInline: true, 'aria-hidden': true as const,
+    onError: () => setAlphaOk(false),
+    onPlaying: () => setPlayingKey(key),
+    onPause: () => setPlayingKey((k) => (k === key ? null : k)),
+  });
   return (
     <div
       ref={rootRef}
@@ -540,14 +610,18 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
                 {/* run clip faces right natively; counter-flip the sprite
                     container (cut-walk faces left) so net facing = dir */}
                 <span className="nc-video-flip">
-                  <video ref={runVideoRef} className={`nc-action-video ${state === 'run' ? 'on' : ''}`}
-                    src="/character/nexus-run.webm" muted loop playsInline preload="auto"
-                    aria-hidden="true" onError={() => setAlphaOk(false)} />
+                  <video ref={runVideoRef} {...clipProps('run')}
+                    src="/character/nexus-run.webm" loop preload="auto" />
                 </span>
-                <video ref={stopVideoRef} className={`nc-action-video ${state === 'stop' ? 'on' : ''}`}
-                  src="/character/nexus-stop.webm" muted playsInline preload="auto"
-                  aria-hidden="true" onError={() => setAlphaOk(false)}
+                <video ref={stopVideoRef} {...clipProps('stop')}
+                  src="/character/nexus-stop.webm" preload="auto"
                   onEnded={() => { if (stateRef.current === 'stop') set('idle'); }} />
+                <video ref={idleVideoRef} {...clipProps('idle')}
+                  src="/character/nexus-idle.webm" loop preload="auto" />
+                <video ref={jumpVideoRef} {...clipProps('jump')}
+                  src="/character/nexus-jump.webm" preload="metadata" />
+                <video ref={badgeVideoRef} {...clipProps('badge')}
+                  src="/character/nexus-badge.webm" preload="metadata" />
               </>
             )}
             {SPRITES.map((p) => (
