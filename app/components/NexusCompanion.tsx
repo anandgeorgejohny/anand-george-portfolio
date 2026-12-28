@@ -145,7 +145,16 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       const raw = sessionStorage.getItem('nexus-companion-pos');
       /* mobile: never restore a dragged position — he stays clamped
          to the right inset so he cannot slide offscreen */
-      if (raw && window.innerWidth > 820) setPos(JSON.parse(raw));
+      if (raw && window.innerWidth > 820) {
+        const p = JSON.parse(raw) as { x?: unknown; y?: unknown };
+        if (typeof p.x === 'number' && typeof p.y === 'number') {
+          /* clamp restored drag position fully inside the viewport */
+          setPos({
+            x: Math.min(Math.max(12, p.x), Math.max(12, window.innerWidth - 116)),
+            y: Math.min(Math.max(12, p.y), Math.max(12, window.innerHeight - 224)),
+          });
+        }
+      }
       if (sessionStorage.getItem('nexus-companion-hidden') === '1') setHidden(true);
     } catch { /* private mode */ }
     if (rm) { set('idle'); return; }
@@ -420,8 +429,8 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
     const y = e.clientY - d.dy;
     if (Math.abs(x - el.getBoundingClientRect().left) + Math.abs(y - el.getBoundingClientRect().top) > 6) d.moved = true;
     if (d.moved && window.innerWidth > 820) {
-      const nx = Math.min(Math.max(4, x), window.innerWidth - el.offsetWidth - 4);
-      const ny = Math.min(Math.max(4, y), window.innerHeight - el.offsetHeight - 4);
+      const nx = Math.min(Math.max(12, x), Math.max(12, window.innerWidth - el.offsetWidth - 12));
+      const ny = Math.min(Math.max(12, y), Math.max(12, window.innerHeight - el.offsetHeight - 12));
       setPos({ x: nx, y: ny });
     }
   };
@@ -441,10 +450,22 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   };
 
   useEffect(() => {
-    const onResize = () => { if (window.innerWidth <= 820) setPos(null); };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
+    const clamp = () => {
+      if (window.innerWidth <= 820) { setPos(null); return; }
+      const el = rootRef.current;
+      setPos((p) => {
+        if (!p) return p;
+        const w = el?.offsetWidth ?? 92;
+        const h = el?.offsetHeight ?? 200;
+        const nx = Math.min(Math.max(12, p.x), Math.max(12, window.innerWidth - w - 12));
+        const ny = Math.min(Math.max(12, p.y), Math.max(12, window.innerHeight - h - 12));
+        return nx === p.x && ny === p.y ? p : { x: nx, y: ny };
+      });
+    };
+    clamp();
+    window.addEventListener('resize', clamp);
+    return () => window.removeEventListener('resize', clamp);
+  }, [hidden]);
 
   const toggleHidden = (h: boolean) => {
     setHidden(h);

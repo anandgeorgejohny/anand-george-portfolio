@@ -2107,3 +2107,66 @@ footer{border-top:1px solid var(--line);margin-top:3.5rem;padding-top:1.4rem;dis
   .world-card-state{display:none}
   .world-character{right:12px;width:78px;z-index:12}
 }
+
+/* ===== ROUND 5 DESKTOP FIX 2026-12-28 (1920 inspection) =====
+   Desktop only: contained scene panel, grounded rooftop, edge-grid
+   cards clear of NEXUS, companion always fully on-screen + opaque.
+   Mobile round-4 rules below 821px are untouched. */
+@media(min-width:821px){
+  /* 1. City/windows live ONLY inside the right scene panel. */
+  .home-hero>.home-city{display:none}
+  .home-hero-shade{background:linear-gradient(90deg,rgba(9,12,14,.96) 0%,rgba(9,12,14,.82) 38%,rgba(9,12,14,.18) 62%,transparent 82%),
+    linear-gradient(0deg,rgba(9,12,14,.9),transparent 30%)}
+  .home-scene{min-height:560px}
+  .home-scene-panel{position:absolute;inset:0;display:block;overflow:hidden;isolation:isolate;
+    border:1px solid rgba(255,255,255,.14);border-radius:22px;
+    background:linear-gradient(180deg,#101a26 0%,#0c1219 52%,#090c0f 100%);
+    box-shadow:0 28px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
+  .home-city-mobile{display:block;position:absolute;inset:0;z-index:0;overflow:hidden}
+  .home-city-mobile .home-skyline{right:0;bottom:12%;width:100%;height:80%;opacity:.9}
+  .home-city-mobile .home-moon{top:6%;right:8%;width:46px;height:46px}
+  .home-city-mobile .home-crane-a{right:30%;bottom:64%}
+  .home-city-mobile .home-crane-b{right:5%;bottom:72%}
+  .home-city-mobile .home-holo{right:42%;bottom:34%;width:58px;height:58px}
+  .home-city-mobile .home-street{height:14%}
+  .home-city-mobile .home-rooftop{right:5%;bottom:5.5%;width:72%;height:104px;z-index:1}
+
+  /* 2. Visible rooftop platform directly under his feet. */
+  .home-nexus{right:50%;transform:translateX(50%);bottom:calc(5.5% + 58px);
+    width:clamp(138px,9.5vw,168px);z-index:5;opacity:1}
+  .home-nexus::before{content:'';position:absolute;z-index:-1;left:50%;bottom:-30px;
+    width:330%;height:58px;transform:translateX(-50%);
+    background:linear-gradient(180deg,#394148 0%,#232a30 34%,#12171b 100%);
+    clip-path:polygon(9% 0,91% 0,100% 100%,0 100%);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -12px 22px rgba(0,0,0,.55)}
+  .home-nexus::after{content:'';position:absolute;z-index:-1;left:50%;bottom:-34px;
+    width:330%;height:8px;transform:translateX(-50%);
+    background:linear-gradient(90deg,transparent,rgba(57,201,90,.55),rgba(242,185,94,.5),transparent)}
+  .home-nexus-shadow{left:0;right:0;bottom:-9px;height:18px;z-index:0}
+
+  /* 3. Cards in two edge columns; centre lane stays clear of body/head. */
+  .home-cards{inset:0}
+  .home-cards .home-card{width:206px;max-width:206px;min-height:58px}
+  .hc-assist{top:3%;left:14px}
+  .hc-flow{top:35%;left:14px}
+  .hc-journey{top:67%;left:14px;bottom:auto}
+  .hc-vault{top:3%;right:14px}
+  .hc-projects{top:35%;right:14px}
+  .hc-hq{top:67%;right:14px;bottom:auto}
+  .home-scroll-hint{left:16px;bottom:16px;z-index:7;padding:.42rem .65rem;border-radius:999px;
+    background:rgba(9,13,16,.78);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px)}
+
+  /* 4. Companion: opaque, height-bounded, inset from every edge. */
+  .nexus-companion{width:92px;max-width:calc(100vw - 44px);
+    right:calc(22px + env(safe-area-inset-right));
+    bottom:calc(34px + env(safe-area-inset-bottom));opacity:1!important}
+  .nexus-companion:hover,.nexus-companion:focus-within{opacity:1!important}
+  .nc-body{width:92px;height:200px;max-height:min(200px,calc(100dvh - 72px));margin-left:0;opacity:1}
+  .nc-anim,.nc-flip{opacity:1}
+  .nc-anim img.on,.nc-action-video.on{opacity:1!important}
+  .nc-peek .nc-anim{animation-name:nc-peek-desktop}
+  @keyframes nc-peek-desktop{
+    0%,100%{transform:none;opacity:1}
+    30%,55%{transform:translateY(14%) scaleY(.96);opacity:1}
+    78%{transform:translateY(-8px) scaleY(1.03);opacity:1}}
+}
