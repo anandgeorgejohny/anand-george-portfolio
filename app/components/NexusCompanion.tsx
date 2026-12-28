@@ -152,14 +152,15 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   const firstCtx = useRef(true);
   useEffect(() => {
     poke();
-    setBubble(tip);
-    const t = setTimeout(() => setBubble(null), 3400);
+    /* first tip delayed so it never occludes Mode 01 on entry */
+    const show = setTimeout(() => setBubble(tip), firstCtx.current ? 1600 : 0);
+    const t = setTimeout(() => setBubble(null), (firstCtx.current ? 1600 : 0) + 3000);
     if (!firstCtx.current && !reduced && stateRef.current !== 'sleep') {
       jump('wave');
       later(() => { if (stateRef.current === 'wave') set('idle'); }, 2400);
     }
     firstCtx.current = false;
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); clearTimeout(show); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contextKey]);
 
@@ -182,7 +183,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       if (next && next !== last) {
         last = next;
         setBubble(next);
-        later(() => setBubble((b) => (b === next ? null : b)), 3400);
+        later(() => setBubble((b) => (b === next ? null : b)), 3000);
       }
     }, 700);
     return () => clearInterval(id);
@@ -204,9 +205,10 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
         ? (target as HTMLElement).scrollTop : window.scrollY;
       const now = performance.now();
       const dy = y - lastY;
+      /* accumulate tiny deltas until >2px so slow scrolls still run */
+      if (Math.abs(dy) <= 2) return;
       const dt = Math.max(16, now - lastT);
       lastY = y; lastT = now;
-      if (Math.abs(dy) < 1) return;
       const vel = (dy / dt) * 1000;
       const v = Math.abs(vel);
       poke();
@@ -218,8 +220,8 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       setDir(nd);
       const busy = ['shy', 'dance', 'celebrate', 'enter'].includes(stateRef.current);
       if (!busy) {
-        if (v > 2600 && Date.now() - lastJump.current > 1500) jump('run', true);
-        else if (v > 1700 && Date.now() - lastJump.current > 1400) jump('run');
+        if (v > 1500 && Date.now() - lastJump.current > 1100) jump('run', true);
+        else if (v > 850 && Date.now() - lastJump.current > 1000) jump('run');
         else if (reversed) {
           set('skid');
           later(() => { if (stateRef.current === 'skid') set('run'); }, 320);
@@ -236,9 +238,32 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
     };
     document.addEventListener('scroll', onScroll, { passive: true, capture: true });
     window.addEventListener('scroll', onScroll, { passive: true });
+    /* wheel/touch intent also runs him even where the page itself
+       cannot scroll further (selector, chapter edges) */
+    let wheelAcc = 0;
+    const onWheel = (e: WheelEvent) => {
+      wheelAcc += e.deltaY;
+      if (Math.abs(wheelAcc) <= 24) return;
+      const dirY = wheelAcc; wheelAcc = 0;
+      if (stateRef.current === 'sleep') { wake(); return; }
+      poke();
+      const nd: 1 | -1 = dirY > 0 ? 1 : -1;
+      setDir(nd); setSpeed(0.7);
+      if (!['shy','dance','celebrate','enter','jump','double','land'].includes(stateRef.current)) {
+        if (Math.abs(dirY) > 140 && Date.now() - lastJump.current > 1000) jump('run');
+        else set('run');
+      }
+      if (stopTimer) clearTimeout(stopTimer);
+      stopTimer = setTimeout(() => {
+        if (stateRef.current === 'run') set('idle');
+        setSpeed(0);
+      }, 420);
+    };
+    window.addEventListener('wheel', onWheel, { passive: true });
     return () => {
       document.removeEventListener('scroll', onScroll, { capture: true });
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('wheel', onWheel);
       if (stopTimer) clearTimeout(stopTimer);
     };
   }, [reduced, hidden, jump, later, poke, set, wake]);
@@ -353,7 +378,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   return (
     <div
       ref={rootRef}
-      className={`nexus-companion nc-${state}`} data-nexus-state={state}
+      className={`nexus-companion nc-${state}`} data-nexus-state={state} data-state={state} data-dir={dir}
       style={{
         ...(pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : {}),
         ['--nc-speed' as string]: speed.toFixed(2),

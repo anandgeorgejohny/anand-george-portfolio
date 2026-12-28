@@ -331,9 +331,9 @@ export default function Home() {
             <span className="logo"><NLogoChip size={26} />AGM<b>_DEV</b></span>
             <span className="cine-bar-mode mono">🎬 cinematic story</span>
             <span className="cine-bar-right">
-              <button className="kbd-btn" onClick={() => chooseMode('live')}>▶ live ops</button>
-              <button className="kbd-btn" onClick={() => chooseMode('world')}>🌆 explore world</button>
-              <button className="kbd-btn" onClick={showSelector}><Repeat size={13} /> switch mode</button>
+              <button className="kbd-btn" onClick={() => chooseMode('live')} aria-label="Live ops">▶ <span className="kbd-label">live ops</span></button>
+              <button className="kbd-btn" onClick={() => chooseMode('world')} aria-label="Explore world">🌆 <span className="kbd-label">explore world</span></button>
+              <button className="kbd-btn" onClick={showSelector}><Repeat size={13} /> <span className="kbd-label-full">switch mode</span><span className="kbd-label-short">modes</span></button>
             </span>
           </header>
           <main className="cine-main" id="main">
@@ -349,9 +349,9 @@ export default function Home() {
             <span className="logo"><NLogoChip size={26} />AGM<b>_DEV</b></span>
             <span className="cine-bar-mode mono">🌆 explore my world</span>
             <span className="cine-bar-right">
-              <button className="kbd-btn" onClick={() => chooseMode('live')}>▶ live ops</button>
-              <button className="kbd-btn" onClick={() => chooseMode('cinematic')}>🎬 cinematic</button>
-              <button className="kbd-btn" onClick={showSelector}><Repeat size={13} /> switch mode</button>
+              <button className="kbd-btn" onClick={() => chooseMode('live')} aria-label="Live ops">▶ <span className="kbd-label">live ops</span></button>
+              <button className="kbd-btn" onClick={() => chooseMode('cinematic')} aria-label="Cinematic">🎬 <span className="kbd-label">cinematic</span></button>
+              <button className="kbd-btn" onClick={showSelector}><Repeat size={13} /> <span className="kbd-label-full">switch mode</span><span className="kbd-label-short">modes</span></button>
             </span>
           </header>
           <main className="cine-main" id="main">
@@ -374,9 +374,9 @@ export default function Home() {
         <div className="tb-right">
           <span className="tb-item tb-hide"><GitBranch size={14} /> main*</span>
           <span className="tb-item tb-hide"><span className="pulse" /> systems nominal</span>
-          <span className="tb-item"><DubaiClock /> GST</span>
-          <button className="kbd-btn" onClick={showSelector} aria-label="Switch mode"><Repeat size={13} /> switch mode</button>
-          <button className="kbd-btn" onClick={() => setPalette(true)} aria-label="Open command palette"><Search size={13} /> ⌘K</button>
+          <span className="tb-item tb-clock"><DubaiClock /> GST</span>
+          <button className="kbd-btn" onClick={showSelector} aria-label="Switch mode"><Repeat size={13} /> <span className="kbd-label-full">switch mode</span><span className="kbd-label-short">modes</span></button>
+          <button className="kbd-btn kbd-cmdk" onClick={() => setPalette(true)} aria-label="Open command palette"><Search size={13} /> ⌘K</button>
         </div>
       </header>
 
@@ -452,7 +452,7 @@ export default function Home() {
                     <span className="corner c-tl" /><span className="corner c-tr" /><span className="corner c-bl" /><span className="corner c-br" />
                     <figcaption className="feed-hud">
                       <span><span className="rec">● REC</span> CAM_01 · OPERATOR</span>
-                      <span className="green">✓ IDENTITY VERIFIED · 99.2%</span>
+                      <span className="green feed-verified">✓ VERIFIED · 99.2%</span>
                     </figcaption>
                   </figure>
                 </div>

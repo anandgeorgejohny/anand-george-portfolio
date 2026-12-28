@@ -87,7 +87,7 @@ export default function ModeSelector({ onChoose }: { onChoose: (m: Mode) => void
             initial={reduced ? false : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.5, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
             <Image src="/images/hero.webp" alt="Portrait of Anand George" width={540} height={675} priority />
-            <span className="corner c-tl" /><span className="corner c-tr" /><span className="corner c-bl" /><span className="corner c-br" />            <figcaption><span className="rec">● REC</span> OPERATOR · IDENTITY VERIFIED ✓</figcaption>
+            <span className="corner c-tl" /><span className="corner c-tr" /><span className="corner c-bl" /><span className="corner c-br" />            <figcaption><span className="rec">● REC</span> OPERATOR ✓</figcaption>
           </motion.figure>
         </div>
 
