@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, BadgeCheck } from 'lucide-react';
 import {
   CREDLY_BADGES_BY_VALUE, CREDLY_PROFILE_URL, MS_LEARN, TOP_CREDLY_BADGES,
@@ -17,14 +17,87 @@ export function BadgeArt({ badge, size = 96 }: { badge: CredlyBadge; size?: numb
   );
 }
 
-/* Entry-screen strip: proof before entering either mode. Top 6 by value. */
+/* Automatic badge sequence: when the badges are in view and scrolling
+   has settled (he has stopped there), NEXUS works each badge loose in
+   rotation — push / pull / shoulder-shove — and it pops into the wall.
+   Scrolling away pauses (he runs off); returning resumes. Reduced
+   motion: every badge visible immediately, no sequence. */
+const STRUGGLE_STYLES = ['push', 'pull', 'shove', 'push', 'pull', 'shove'] as const;
+function dispatchBadge(phase: 'struggle' | 'pop' | 'done', style: string, index: number, total: number) {
+  window.dispatchEvent(new CustomEvent('nexus-badge', { detail: { phase, style, index, total } }));
+}
+function useBadgeReveal(total: number, cycleMs: number, firstDelayMs: number) {
+  const ref = useRef<HTMLElement | null>(null);
+  const [revealed, setRevealed] = useState(0);
+  const [inView, setInView] = useState(false);
+  const [settled, setSettled] = useState(true);
+  const [reduced, setReduced] = useState(false);
+
+  useEffect(() => {
+    const rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setReduced(rm);
+    if (rm) setRevealed(total);
+  }, [total]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (es) => es.forEach((e) => setInView(e.isIntersecting)),
+      { threshold: 0.18 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | null = null;
+    const onScroll = () => {
+      setSettled(false);
+      if (t) clearTimeout(t);
+      t = setTimeout(() => setSettled(true), 450);
+    };
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    return () => {
+      document.removeEventListener('scroll', onScroll, { capture: true });
+      if (t) clearTimeout(t);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (reduced || !inView || !settled || revealed >= total) return;
+    const style = STRUGGLE_STYLES[revealed % STRUGGLE_STYLES.length];
+    const startDelay = revealed === 0 ? firstDelayMs : 120;
+    let popTimer: ReturnType<typeof setTimeout> | null = null;
+    const startTimer = setTimeout(() => {
+      dispatchBadge('struggle', style, revealed, total);
+      popTimer = setTimeout(() => {
+        dispatchBadge('pop', style, revealed, total);
+        if (revealed + 1 >= total) {
+          setTimeout(() => dispatchBadge('done', style, revealed, total), 650);
+        }
+        setRevealed(revealed + 1);
+      }, cycleMs * 0.74);
+    }, startDelay);
+    return () => { clearTimeout(startTimer); if (popTimer) clearTimeout(popTimer); };
+  }, [reduced, inView, settled, revealed, total, cycleMs, firstDelayMs]);
+
+  return { ref, revealed, reduced };
+}
+
+/* Entry-screen strip: proof before entering either mode. Top 6 by value.
+   Badges pop in automatically, one by one, as NEXUS struggles them out. */
 export function SelectorCredentialStrip() {
   const top = CREDLY_BADGES_BY_VALUE.slice(0, 6);
+  const { ref, revealed } = useBadgeReveal(top.length, 980, 900);
   return (
-    <div className="selector-creds" aria-label="Verified credentials">
+    <div className="selector-creds" aria-label="Verified credentials"
+      ref={ref as React.RefObject<HTMLDivElement>} data-badges-revealed={revealed}>
       <div className="selector-creds-badges">
-        {top.map((b) => (
+        {top.map((b, i) => (
           <a key={b.rank} href={b.verifyUrl} target="_blank" rel="noreferrer"
+            className={i < revealed ? 'badge-in' : 'badge-pending'}
+            tabIndex={i < revealed ? undefined : -1}
             aria-label={`${b.name} — verify on Credly`} title={`${b.name} · ${b.issuer}`}>
             <BadgeArt badge={b} size={52} />
           </a>
@@ -41,8 +114,12 @@ export function SelectorCredentialStrip() {
 /* Live home: prominent verified-credentials section right after the hero.
    Top 8 by value as large artwork cards + MS Learn summary + view-all. */
 export function VerifiedCredentials({ onViewAll }: { onViewAll: () => void }) {
+  /* first delay lets the sudden-stop video finish before he starts
+     struggling badges out, one by one, automatically */
+  const { ref, revealed } = useBadgeReveal(TOP_CREDLY_BADGES.length, 1520, 2600);
   return (
-    <section className="cred-front" aria-label="Verified credentials">
+    <section className="cred-front" aria-label="Verified credentials"
+      ref={ref as React.RefObject<HTMLElement>} data-badges-revealed={revealed}>
       <div className="cred-front-head">
         <div>
           <p className="mono green cred-front-eyebrow">// VERIFIED CREDENTIALS — RANKED BY VALUE, NOT DATE</p>
@@ -59,8 +136,10 @@ export function VerifiedCredentials({ onViewAll }: { onViewAll: () => void }) {
       </div>
 
       <div className="cred-front-grid">
-        {TOP_CREDLY_BADGES.map((b) => (
-          <a key={b.rank} className="panel cred-front-card" href={b.verifyUrl} target="_blank" rel="noreferrer"
+        {TOP_CREDLY_BADGES.map((b, i) => (
+          <a key={b.rank} href={b.verifyUrl} target="_blank" rel="noreferrer"
+            tabIndex={i < revealed ? undefined : -1}
+            className={`panel cred-front-card ${i < revealed ? 'badge-in' : 'badge-pending'}`}
             aria-label={`${b.name} issued by ${b.issuer} — verify on Credly`}>
             <span className="cred-rank mono">#{b.rank}</span>
             <span className="cred-front-img"><BadgeArt badge={b} size={112} /></span>

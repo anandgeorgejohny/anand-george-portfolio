@@ -14,13 +14,15 @@ import { POSES, type Pose } from './Character';
 
 type State =
   | 'enter' | 'idle' | 'look' | 'wave' | 'dance' | 'peek' | 'sleep'
-  | 'run' | 'jump' | 'double' | 'land' | 'skid' | 'shy' | 'celebrate';
+  | 'run' | 'stop' | 'jump' | 'double' | 'land' | 'skid' | 'shy' | 'celebrate'
+  | 'badge-push' | 'badge-pull' | 'badge-shove' | 'badge-pop';
 const SPRITE: Record<State, Pose> = {
   enter: 'wave', idle: 'side', look: 'side', wave: 'wave', dance: 'wave',
-  peek: 'side', sleep: 'side', run: 'walk', jump: 'wave', double: 'wave',
+  peek: 'side', sleep: 'side', run: 'walk', stop: 'walk', jump: 'wave', double: 'wave',
   land: 'walk', skid: 'walk', shy: 'shy', celebrate: 'shy',
+  'badge-push': 'walk', 'badge-pull': 'side', 'badge-shove': 'angry', 'badge-pop': 'shy',
 };
-const SPRITES: Pose[] = ['side', 'walk', 'wave', 'shy'];
+const SPRITES: Pose[] = ['side', 'walk', 'wave', 'shy', 'angry', 'stressed', 'confused', 'inspect'];
 const IDLE_BEHAVIOURS: { s: State; ms: number }[] = [
   { s: 'look', ms: 2600 }, { s: 'wave', ms: 2300 }, { s: 'dance', ms: 3200 },
   { s: 'peek', ms: 2400 }, { s: 'look', ms: 2600 }, { s: 'dance', ms: 3200 },
@@ -75,6 +77,9 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   const [reduced, setReduced] = useState(false);
   const [floaters, setFloaters] = useState<{ id: number; ch: string; left: number; delay: number }[]>([]);
   const [confettiKey, setConfettiKey] = useState(0);
+  const [alphaOk, setAlphaOk] = useState(false);
+  const runVideoRef = useRef<HTMLVideoElement>(null);
+  const stopVideoRef = useRef<HTMLVideoElement>(null);
 
   const stateRef = useRef<State>('enter');
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -85,6 +90,8 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   const floaterId = useRef(0);
   const drag = useRef<{ dx: number; dy: number; moved: boolean } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const alphaOkRef = useRef(false);
+  useEffect(() => { alphaOkRef.current = alphaOk; }, [alphaOk]);
 
   const set = useCallback((s: State) => { stateRef.current = s; setState(s); }, []);
   const later = useCallback((fn: () => void, ms: number) => {
@@ -147,6 +154,74 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
     return () => timers.current.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /* transparent VP9-alpha action videos: run loop while scrolling,
+     sudden-stop once on settle. Safari has no reliable WebM alpha, so
+     it (and any no-VP9 browser) keeps the cutout sprite fallback. */
+  useEffect(() => {
+    const v = document.createElement('video');
+    const safari = /Apple/.test(navigator.vendor) && !/Chrome|Chromium|Edg/.test(navigator.userAgent);
+    setAlphaOk(!safari && v.canPlayType('video/webm; codecs="vp9"') !== '');
+  }, []);
+  useEffect(() => {
+    const run = runVideoRef.current;
+    const stop = stopVideoRef.current;
+    if (!alphaOk || hidden) { run?.pause(); stop?.pause(); return; }
+    if (state === 'run' && run) {
+      run.playbackRate = 0.85 + speed * 0.9;
+      run.play().catch(() => setAlphaOk(false));
+    } else run?.pause();
+    if (state === 'stop' && stop) {
+      stop.currentTime = 0;
+      stop.playbackRate = 2; /* 6s clip -> ~3s skid-to-thumbs-up */
+      stop.play().catch(() => setAlphaOk(false));
+    } else stop?.pause();
+  }, [alphaOk, hidden, state, speed]);
+  useEffect(() => {
+    const onVis = () => {
+      if (document.hidden) { runVideoRef.current?.pause(); stopVideoRef.current?.pause(); }
+      else if (stateRef.current === 'run') runVideoRef.current?.play().catch(() => {});
+      else if (stateRef.current === 'stop') stopVideoRef.current?.play().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  /* automatic badge struggle: CredentialShowcase dispatches nexus-badge
+     events as each badge is worked loose; he pushes / pulls / shoves in
+     rotation, pops it out, counts it, celebrates when the wall is done. */
+  useEffect(() => {
+    if (reduced || hidden) return;
+    const PHRASES: Record<string, string> = {
+      push: 'push… push! 💪', pull: 'pull… pull! 😖',
+      shove: 'shoulder shove! 💥', pop: 'got it! 🏅',
+    };
+    const onBadge = (e: Event) => {
+      const d = (e as CustomEvent).detail as {
+        phase: 'struggle' | 'pop' | 'done'; style: string; index: number; total: number;
+      };
+      if (!d || ['run', 'jump', 'double'].includes(stateRef.current)) return;
+      poke();
+      if (d.phase === 'struggle') {
+        set(`badge-${d.style}` as State);
+        setBubble(`${d.index + 1}/${d.total} — ${PHRASES[d.style] ?? 'heave! 💪'}`);
+      } else if (d.phase === 'pop') {
+        set('badge-pop');
+        setBubble(`${d.index + 1}/${d.total} out! 🏅`);
+        spawnFloaters(2);
+        later(() => { if (stateRef.current === 'badge-pop') set('idle'); }, 760);
+      } else {
+        set('celebrate');
+        setConfettiKey((k) => k + 1);
+        spawnFloaters(4);
+        setBubble(`All ${d.total} badges out! 🏅💪`);
+        later(() => setBubble(null), 3600);
+        later(() => { if (stateRef.current === 'celebrate') set('idle'); }, 2600);
+      }
+    };
+    window.addEventListener('nexus-badge', onBadge);
+    return () => window.removeEventListener('nexus-badge', onBadge);
+  }, [reduced, hidden, later, poke, set, spawnFloaters]);
 
   /* contextual tip on mode/module change + hop with pose flash */
   const firstCtx = useRef(true);
@@ -230,8 +305,11 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       if (stopTimer) clearTimeout(stopTimer);
       stopTimer = setTimeout(() => {
         if (stateRef.current === 'run') {
-          set('skid');
-          later(() => { if (stateRef.current === 'skid') set('idle'); }, 320);
+          if (alphaOkRef.current) set('stop'); /* sudden-stop video, once */
+          else {
+            set('skid');
+            later(() => { if (stateRef.current === 'skid') set('idle'); }, 320);
+          }
         }
         setSpeed(0);
       }, 220);
@@ -255,7 +333,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       }
       if (stopTimer) clearTimeout(stopTimer);
       stopTimer = setTimeout(() => {
-        if (stateRef.current === 'run') set('idle');
+        if (stateRef.current === 'run') set(alphaOkRef.current ? 'stop' : 'idle');
         setSpeed(0);
       }, 420);
     };
@@ -375,6 +453,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
 
   const pose = SPRITE[state];
   const running = state === 'run' || state === 'skid' || state === 'land';
+  const videoActive = alphaOk && (state === 'run' || state === 'stop');
   return (
     <div
       ref={rootRef}
@@ -428,6 +507,21 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
         {/* cut-walk faces left natively: flip to run right on scroll down */}
         <span className="nc-flip" style={{ transform: `scaleX(${running ? -dir : 1})` }}>
           <span className="nc-anim">
+            {alphaOk && (
+              <>
+                {/* run clip faces right natively; counter-flip the sprite
+                    container (cut-walk faces left) so net facing = dir */}
+                <span className="nc-video-flip">
+                  <video ref={runVideoRef} className={`nc-action-video ${state === 'run' ? 'on' : ''}`}
+                    src="/character/nexus-run.webm" muted loop playsInline preload="metadata"
+                    aria-hidden="true" onError={() => setAlphaOk(false)} />
+                </span>
+                <video ref={stopVideoRef} className={`nc-action-video ${state === 'stop' ? 'on' : ''}`}
+                  src="/character/nexus-stop.webm" muted playsInline preload="metadata"
+                  aria-hidden="true" onError={() => setAlphaOk(false)}
+                  onEnded={() => { if (stateRef.current === 'stop') set('idle'); }} />
+              </>
+            )}
             {SPRITES.map((p) => (
               <Image
                 key={p}
@@ -436,7 +530,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
                 width={POSES[p].w}
                 height={POSES[p].h}
                 sizes="120px"
-                className={p === pose ? 'on' : ''}
+                className={p === pose && !videoActive ? 'on' : ''}
                 priority={p === 'side'}
               />
             ))}
