@@ -32,12 +32,12 @@ function CityScene() {
           <g key={bi}>
             <rect x={b.x} y={100 - b.h} width={b.w} height={b.h} className="home-bldg" />
             <rect x={b.x} y={100 - b.h} width={b.w} height="1.1" className="home-bldg-roof" />
-            {Array.from({ length: Math.floor(b.h / 7) }, (_, r) =>
-              Array.from({ length: 3 }, (_, c) =>
-                lit(bi, r * 3 + c) ? (
+            {Array.from({ length: Math.floor(b.h / 4.6) }, (_, r) =>
+              Array.from({ length: 5 }, (_, c) =>
+                lit(bi, r * 5 + c) ? (
                   <rect key={`${r}-${c}`}
-                    x={b.x + 1.6 + c * ((b.w - 3) / 3)} y={100 - b.h + 3.4 + r * 7}
-                    width="1.5" height="2.4"
+                    x={b.x + 1.2 + c * ((b.w - 2.2) / 5)} y={100 - b.h + 2.6 + r * 4.6}
+                    width="0.72" height="1.25"
                     className={(bi + r + c) % 6 === 0 ? 'home-win home-win-green' : 'home-win'}
                     style={{ animationDelay: `${((bi * 7 + r * 3 + c) % 9) * 0.7}s` }} />
                 ) : null,
@@ -59,7 +59,7 @@ export default function ModeSelector({
   onChoose, onEnterModule,
 }: {
   onChoose: (m: Mode) => void;
-  onEnterModule?: (moduleId: string) => void;
+  onEnterModule?: (moduleId: string, layerId?: string) => void;
 }) {
   const reduced = useReducedMotion();
   const [dawn, setDawn] = useState(false);
@@ -80,16 +80,16 @@ export default function ModeSelector({
     return () => window.removeEventListener('keydown', onKey);
   }, [onChoose]);
 
-  const enterModule = (id: string) => {
-    if (onEnterModule) onEnterModule(id);
+  const enterModule = (id: string, layerId?: string) => {
+    if (onEnterModule) onEnterModule(id, layerId);
     else onChoose('live');
   };
   const scrollTo = (id: string) =>
     document.getElementById(id)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
 
   const cards = [
-    { icon: Sparkles, title: 'ASSIST', sub: 'Grounded knowledge assistants', cls: 'hc-assist', act: () => enterModule('system') },
-    { icon: Workflow, title: 'FLOW', sub: 'Automation · human override', cls: 'hc-flow', act: () => enterModule('system') },
+    { icon: Sparkles, title: 'ASSIST', sub: 'Grounded knowledge assistants', cls: 'hc-assist', act: () => enterModule('system', 'assist') },
+    { icon: Workflow, title: 'FLOW', sub: 'Automation · human override', cls: 'hc-flow', act: () => enterModule('system', 'flow') },
     { icon: Award, title: 'Credentials Vault', sub: '20 verified badges · by value', cls: 'hc-vault', act: () => enterModule('security') },
     { icon: FolderGit2, title: 'Projects District', sub: 'Demos, repos & builds', cls: 'hc-projects', act: () => scrollTo('home-projects') },
     { icon: Building2, title: 'System HQ', sub: 'ASSIST · FLOW · ETHERA · SYNAPSE', cls: 'hc-hq', act: () => onChoose('world') },

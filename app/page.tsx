@@ -323,7 +323,7 @@ export default function Home() {
       <a className="skip" href="#main">Skip to content</a>
       <NeuralCanvas /><div className="hexgrid" aria-hidden="true" /><div className="vignette" aria-hidden="true" />
 
-      {view === 'selector' && <ModeSelector onChoose={chooseMode} onEnterModule={(id) => { setMod(id as ModuleId); chooseMode('live'); }} />}
+      {view === 'selector' && <ModeSelector onChoose={chooseMode} onEnterModule={(id, layerId) => { setMod(id as ModuleId); if (layerId) setLayer(layerId); chooseMode('live'); }} />}
 
       {view === 'cinematic' && (
         <>
@@ -386,7 +386,7 @@ export default function Home() {
         {MODULES.map((m, i) => (
           <button key={m.id} className={`rail-item ${mod === m.id ? 'on' : ''}`} onClick={() => go(m.id)}
             aria-current={mod === m.id ? 'page' : undefined}>
-            <m.icon size={17} /> {m.file}
+            <m.icon size={17} /> <span className="rail-file">{m.file}</span>
             <span className="ext">{m.label}</span><span className="key">{i + 1}</span>
           </button>
         ))}

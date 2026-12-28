@@ -89,7 +89,10 @@ function useBadgeReveal(total: number, cycleMs: number, firstDelayMs: number) {
    Badges pop in automatically, one by one, as NEXUS struggles them out. */
 export function SelectorCredentialStrip() {
   const top = CREDLY_BADGES_BY_VALUE.slice(0, 6);
-  const { ref, revealed } = useBadgeReveal(top.length, 980, 900);
+  /* Selector proof is fully lit immediately; the automatic struggle
+     sequence belongs to the Live credentials wall only. */
+  const revealed = top.length;
+  const ref = useRef<HTMLDivElement | null>(null);
   return (
     <div className="selector-creds" aria-label="Verified credentials"
       ref={ref as React.RefObject<HTMLDivElement>} data-badges-revealed={revealed}>

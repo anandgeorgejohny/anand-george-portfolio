@@ -384,7 +384,7 @@ export default function WorldJourney(props: Props) {
         {/* heading */}
         <div className="world-heading">
           <p className="mono green">// EXPLORE MY WORLD · {STOPS[active].kicker}</p>
-          <h2>{active === 0 ? <>Scroll the city.<br /><em>He opens every door.</em></> : STOPS[active].label}</h2>
+          {active === 0 && <h2>Scroll the city.<br /><em>He opens every door.</em></h2>}
         </div>
 
         {/* travelling city strip: one 100vw panel per stop */}

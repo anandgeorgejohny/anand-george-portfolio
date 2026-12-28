@@ -281,7 +281,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       const now = performance.now();
       const dy = y - lastY;
       /* accumulate tiny deltas until >2px so slow scrolls still run */
-      if (Math.abs(dy) <= 2) return;
+      if (Math.abs(dy) <= 1) return;
       const dt = Math.max(16, now - lastT);
       lastY = y; lastT = now;
       const vel = (dy / dt) * 1000;
@@ -321,7 +321,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
     let wheelAcc = 0;
     const onWheel = (e: WheelEvent) => {
       wheelAcc += e.deltaY;
-      if (Math.abs(wheelAcc) <= 24) return;
+      if (Math.abs(wheelAcc) <= 8) return;
       const dirY = wheelAcc; wheelAcc = 0;
       if (stateRef.current === 'sleep') { wake(); return; }
       poke();
@@ -466,7 +466,6 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       {bubble && (
         <div className="nc-bubble" role="status" key={bubble}>
           <TypedText text={bubble} instant={reduced} />
-          <button type="button" aria-label="Dismiss NEXUS tip" onClick={() => setBubble(null)}>×</button>
         </div>
       )}
       {state === 'sleep' && !reduced && (
@@ -513,11 +512,11 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
                     container (cut-walk faces left) so net facing = dir */}
                 <span className="nc-video-flip">
                   <video ref={runVideoRef} className={`nc-action-video ${state === 'run' ? 'on' : ''}`}
-                    src="/character/nexus-run.webm" muted loop playsInline preload="metadata"
+                    src="/character/nexus-run.webm" muted loop playsInline preload="auto"
                     aria-hidden="true" onError={() => setAlphaOk(false)} />
                 </span>
                 <video ref={stopVideoRef} className={`nc-action-video ${state === 'stop' ? 'on' : ''}`}
-                  src="/character/nexus-stop.webm" muted playsInline preload="metadata"
+                  src="/character/nexus-stop.webm" muted playsInline preload="auto"
                   aria-hidden="true" onError={() => setAlphaOk(false)}
                   onEnded={() => { if (stateRef.current === 'stop') set('idle'); }} />
               </>
