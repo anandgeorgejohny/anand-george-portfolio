@@ -22,9 +22,9 @@ const BUILDINGS = [
   { x: 68, w: 14, h: 56 }, { x: 81, w: 10, h: 78 }, { x: 90, w: 12, h: 64 },
 ];
 
-function CityScene() {
+function CityScene({ className = '' }: { className?: string }) {
   return (
-    <div className="home-city" aria-hidden="true">
+    <div className={`home-city ${className}`} aria-hidden="true">
       <span className="home-moon" />
       <span className="home-stars" />
       <svg className="home-skyline" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -172,12 +172,27 @@ export default function ModeSelector({
                 {MARQUEE.slice(0, 7).map((t) => <i key={t}>{t}</i>)}
               </div>
             </motion.div>
-            <motion.div id="home-badges" className="home-badges" {...fade(0.74)}>
-              <SelectorCredentialStrip />
-            </motion.div>
           </div>
 
           <div className="home-scene">
+            <div className="home-scene-panel">
+              <CityScene className="home-city-mobile" />
+              <div className="home-nexus" aria-hidden="true">
+                <span className="home-nexus-shadow" />
+                <CharacterPose pose="side" className="home-nexus-solid" decorative sizes="(max-width:820px) 34vw, 240px" />
+                <CharacterPose pose="side" priority sizes="(max-width:820px) 34vw, 240px" />
+              </div>
+            </div>
+            <p className="home-scroll-hint mono" aria-hidden="true">
+              <span className="home-mouse"><i /></span> Scroll to explore
+            </p>
+          </div>
+
+          <motion.div id="home-badges" className="home-badges" {...fade(0.74)}>
+            <SelectorCredentialStrip />
+          </motion.div>
+
+          <div className="home-cards">
             {cards.map((c, i) => (
               <motion.button key={c.title} type="button"
                 className={`home-card ${c.cls}`}
@@ -190,13 +205,6 @@ export default function ModeSelector({
                 <span><b>{c.title}</b><small>{c.sub}</small></span>
               </motion.button>
             ))}
-            <div className="home-nexus" aria-hidden="true">
-              <span className="home-nexus-shadow" />
-              <CharacterPose pose="side" priority sizes="(max-width:820px) 34vw, 240px" />
-            </div>
-            <p className="home-scroll-hint mono" aria-hidden="true">
-              <span className="home-mouse"><i /></span> Scroll to explore
-            </p>
           </div>
         </div>
 

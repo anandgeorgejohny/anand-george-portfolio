@@ -21,8 +21,8 @@ export const POSES = {
 export type Pose = keyof typeof POSES;
 
 export function CharacterPose({
-  pose, className = '', priority = false, sizes = '(max-width: 820px) 40vw, 260px',
-}: { pose: Pose; className?: string; priority?: boolean; sizes?: string }) {
+  pose, className = '', priority = false, sizes = '(max-width: 820px) 40vw, 260px', decorative = false,
+}: { pose: Pose; className?: string; priority?: boolean; sizes?: string; decorative?: boolean }) {
   const p = POSES[pose];
   const framed = pose === 'bubble';
   return (
@@ -30,7 +30,7 @@ export function CharacterPose({
       className={`${framed ? 'char-frame' : 'char-cut'} ${className}`}
       style={{ aspectRatio: `${p.w} / ${p.h}` }}
     >
-      <Image src={p.src} alt={p.alt} width={p.w} height={p.h} sizes={sizes}
+      <Image src={p.src} alt={decorative ? '' : p.alt} aria-hidden={decorative || undefined} width={p.w} height={p.h} sizes={sizes}
         priority={priority} loading={priority ? undefined : 'lazy'} />
     </span>
   );

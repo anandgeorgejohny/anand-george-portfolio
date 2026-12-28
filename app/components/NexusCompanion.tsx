@@ -143,7 +143,9 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
     setReduced(rm);
     try {
       const raw = sessionStorage.getItem('nexus-companion-pos');
-      if (raw) setPos(JSON.parse(raw));
+      /* mobile: never restore a dragged position — he stays clamped
+         to the right inset so he cannot slide offscreen */
+      if (raw && window.innerWidth > 820) setPos(JSON.parse(raw));
       if (sessionStorage.getItem('nexus-companion-hidden') === '1') setHidden(true);
     } catch { /* private mode */ }
     if (rm) { set('idle'); return; }
@@ -417,7 +419,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
     const x = e.clientX - d.dx;
     const y = e.clientY - d.dy;
     if (Math.abs(x - el.getBoundingClientRect().left) + Math.abs(y - el.getBoundingClientRect().top) > 6) d.moved = true;
-    if (d.moved) {
+    if (d.moved && window.innerWidth > 820) {
       const nx = Math.min(Math.max(4, x), window.innerWidth - el.offsetWidth - 4);
       const ny = Math.min(Math.max(4, y), window.innerHeight - el.offsetHeight - 4);
       setPos({ x: nx, y: ny });
@@ -437,6 +439,12 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       sayHi();
     }
   };
+
+  useEffect(() => {
+    const onResize = () => { if (window.innerWidth <= 820) setPos(null); };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const toggleHidden = (h: boolean) => {
     setHidden(h);

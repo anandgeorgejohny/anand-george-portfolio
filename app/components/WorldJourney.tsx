@@ -77,6 +77,7 @@ function CharacterTraveller({ active, walking, facing }: {
       {arrived && <span className="world-arrive-fx" aria-hidden="true"><i>✨</i><i>⚡</i><i>✨</i></span>}
       <span className="operator-shadow" aria-hidden="true" />
       <span className="world-traveller-sprite" style={{ transform: walking ? `scaleX(${-facing})` : undefined }}>
+        <CharacterPose pose={pose} className="world-traveller-solid" decorative sizes="150px" />
         <CharacterPose pose={pose} sizes="150px" />
       </span>
     </div>
