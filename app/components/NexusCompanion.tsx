@@ -114,6 +114,18 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
 
   /* badge sequence: he leaves the corner and stands LEFT of the badge
      wall, hands on the current card, pushing right; returns after. */
+  /* hard viewport clamp: companion box can never leave the screen,
+     whatever pos/drag/badge-glide produced the coordinates */
+  const clampPos = useCallback((pt: { x: number; y: number }) => {
+    const el = rootRef.current;
+    const w = el?.offsetWidth || 92;
+    const h = el?.offsetHeight || 200;
+    return {
+      x: Math.min(Math.max(12, pt.x), Math.max(12, window.innerWidth - w - 12)),
+      y: Math.min(Math.max(12, pt.y), Math.max(12, window.innerHeight - h - 12)),
+    };
+  }, []);
+
   const moveToBadge = useCallback((index: number) => {
     const el = rootRef.current; if (!el) return;
     const grid = document.querySelector('.cred-front-grid');
@@ -125,24 +137,31 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       const r = el.getBoundingClientRect();
       setPos({ x: r.left, y: r.top }); /* anchor in left/top so transition can run */
     }
-    const w = el.offsetWidth || 92;
-    const h = el.offsetHeight || 200;
+    /* smaller stance at the wall (CSS .nc-at-badges): feet aligned to
+       the card bottom, body LEFT of the card with only his pushing
+       hands overlapping its left edge around mid/lower-mid height,
+       head well below the card heading — never covering it */
+    const mobile = window.innerWidth <= 820;
+    const w = mobile ? 52 : 76;
+    const h = mobile ? 118 : 166;
     const cr = card.getBoundingClientRect();
-    const x = Math.min(Math.max(6, cr.left - w + 20), Math.max(6, window.innerWidth - w - 6));
-    const y = Math.min(Math.max(70, cr.top + cr.height / 2 - h * 0.58),
-      Math.max(70, window.innerHeight - h - 70));
+    const x = cr.left - w + 12;
+    const y = cr.bottom - h + 4;
     requestAnimationFrame(() => requestAnimationFrame(() => {
       setAtBadges(true);
-      setPos({ x, y });
+      setPos({
+        x: Math.min(Math.max(8, x), Math.max(8, window.innerWidth - w - 8)),
+        y: Math.min(Math.max(64, y), Math.max(64, window.innerHeight - h - 12)),
+      });
     }));
   }, []);
   const restoreFromBadges = useCallback(() => {
     if (!badgeActiveRef.current) return;
     badgeActiveRef.current = false;
     setAtBadges(false);
-    setPos(preBadgePosRef.current);
+    setPos(preBadgePosRef.current ? clampPos(preBadgePosRef.current) : null);
     preBadgePosRef.current = null;
-  }, []);
+  }, [clampPos]);
 
   const spawnFloaters = useCallback((count = 3) => {
     if (reduced) return;
@@ -260,7 +279,13 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
     const v = videos[active];
     if (!v) return;
     if (active === 'run') v.playbackRate = 0.85 + speed * 0.9;
-    if (active === 'stop' && entered) { v.currentTime = 0; v.playbackRate = 1.6; }
+    if (active === 'stop' && entered) {
+      /* clip opens with him entering from off-frame (thin dark sliver
+         for ~0.8s) — start at the bright skid-sparks segment instead,
+         and cap the whole stop at 1.2s before idle */
+      v.currentTime = 1.2; v.playbackRate = 1.4;
+      later(() => { if (stateRef.current === 'stop') set('idle'); }, 1200);
+    }
     if (active === 'jump' && entered) {
       v.currentTime = 0;
       v.playbackRate = state === 'double' ? 1.7 : 2.2;
@@ -277,7 +302,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       }
     }
     if (v.paused) v.play().catch(() => setAlphaOk(false));
-  }, [alphaOk, hidden, reduced, state, speed, videoKeyFor]);
+  }, [alphaOk, hidden, reduced, state, speed, videoKeyFor, later, set]);
   useEffect(() => {
     const onVis = () => {
       const videos = [runVideoRef, stopVideoRef, jumpVideoRef, idleVideoRef, badgeVideoRef];
@@ -411,6 +436,10 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       lastDir = nd;
       setDir(nd);
       if (badgeActiveRef.current && Math.abs(dy) > 24) restoreFromBadges();
+      else if (posRef.current && !badgeActiveRef.current) {
+        const c = clampPos(posRef.current);
+        if (c.x !== posRef.current.x || c.y !== posRef.current.y) setPos(c);
+      }
       const busy = ['shy', 'dance', 'celebrate', 'enter'].includes(stateRef.current);
       if (!busy) {
         if (v > 1500 && Date.now() - lastJump.current > 1100) jump('run', true);
@@ -462,7 +491,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       window.removeEventListener('wheel', onWheel);
       if (stopTimer) clearTimeout(stopTimer);
     };
-  }, [reduced, hidden, jump, later, poke, set, wake, restoreFromBadges]);
+  }, [reduced, hidden, jump, later, poke, set, wake, restoreFromBadges, clampPos]);
 
   /* idle behaviour cycle + sleep after 30s of no activity */
   useEffect(() => {
@@ -541,11 +570,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
     const x = e.clientX - d.dx;
     const y = e.clientY - d.dy;
     if (Math.abs(x - el.getBoundingClientRect().left) + Math.abs(y - el.getBoundingClientRect().top) > 6) d.moved = true;
-    if (d.moved && window.innerWidth > 820) {
-      const nx = Math.min(Math.max(12, x), Math.max(12, window.innerWidth - el.offsetWidth - 12));
-      const ny = Math.min(Math.max(12, y), Math.max(12, window.innerHeight - el.offsetHeight - 12));
-      setPos({ x: nx, y: ny });
-    }
+    if (d.moved && window.innerWidth > 820) setPos(clampPos({ x, y }));
   };
   const onPointerUp = () => {
     const d = drag.current;
@@ -608,7 +633,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   return (
     <div
       ref={rootRef}
-      className={`nexus-companion nc-${state}${atBadges ? ' nc-at-badges' : ''}`} data-nexus-state={state} data-state={state} data-dir={dir}
+      className={`nexus-companion nc-${state}${atBadges ? ' nc-at-badges' : ''}`} data-nexus-state={state} data-state={state} data-dir={dir} data-facing={running ? (dir === 1 ? 'right' : 'left') : 'front'}
       style={{
         ...(pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : {}),
         ['--nc-speed' as string]: speed.toFixed(2),
@@ -654,18 +679,20 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
             <i /><i /><i /><b /><b />
           </span>
         )}
-        {/* cut-walk faces left natively: flip to run right on scroll down */}
-        <span className="nc-flip" style={{ transform: `scaleX(${running ? -dir : 1})` }}>
+        {/* Facing, one explicit layer per medium (frame-checked):
+            run/stop clips face RIGHT natively (eye/front on the right,
+            fin trailing left) -> scaleX(dir): scroll down dir=1 = right,
+            scroll up dir=-1 = left. Sprite walk toes point left ->
+            scaleX(-dir). No nested counter-flips. */}
+        <span className="nc-flip">
           <span className="nc-anim">
             {alphaOk && (
               <>
-                {/* run clip faces right natively; counter-flip the sprite
-                    container (cut-walk faces left) so net facing = dir */}
-                <span className="nc-video-flip">
+                <span className="nc-video-flip" style={{ transform: `scaleX(${dir})` }}>
                   <video ref={runVideoRef} {...clipProps('run')}
                     src="/character/nexus-run.webm" loop preload="auto" />
                 </span>
-                <span className="nc-video-flip">
+                <span className="nc-video-flip" style={{ transform: `scaleX(${dir})` }}>
                   <video ref={stopVideoRef} {...clipProps('stop')}
                   src="/character/nexus-stop.webm" preload="auto"
                     onEnded={() => { if (stateRef.current === 'stop') set('idle'); }} />
@@ -687,6 +714,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
                 height={POSES[p].h}
                 sizes="120px"
                 className={p === pose && !videoActive && !(state === 'stop' && alphaOk) ? 'on' : ''}
+                style={running ? { transform: `scaleX(${-dir})` } : undefined}
                 priority={p === 'side'}
               />
             ))}
