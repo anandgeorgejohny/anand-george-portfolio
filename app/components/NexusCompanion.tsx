@@ -140,8 +140,8 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
     const card = grid?.children[Math.min(index, (grid?.children.length ?? 1) - 1)] as HTMLElement | undefined;
     if (!grid || !card) return null;
     const mobile = window.innerWidth <= 820;
-    const w = mobile ? 52 : 76;
-    const h = mobile ? 118 : 166;
+    const w = mobile ? 76 : 110;
+    const h = mobile ? 166 : 240;
     const cr = card.getBoundingClientRect();
     return {
       x: Math.min(Math.max(8, cr.left - w + 12), Math.max(8, window.innerWidth - w - 8)),
@@ -765,6 +765,14 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
             scaleX(-dir). No nested counter-flips. */}
         <span className="nc-flip">
           <span className="nc-anim">
+            {/* solid silhouette backing stack: black armour on dark bg
+                was reading ghost/transparent — stacked dark copies of the
+                current pose compound alpha behind the animated clip */}
+            {[0, 1, 2].map((i) => (
+              <Image key={`solid-${i}`} src={POSES[pose].src} alt="" aria-hidden="true"
+                width={POSES[pose].w} height={POSES[pose].h} sizes="150px"
+                className="nc-solid" />
+            ))}
             {alphaOk && (
               <>
                 <span className="nc-video-flip" style={{ transform: `scaleX(${dir})` }}>

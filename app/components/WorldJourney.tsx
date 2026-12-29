@@ -169,14 +169,19 @@ function RoofProp({ kind }: { kind?: string }) {
 }
 
 /* ---------- stop card contents ---------- */
-function DemoThumb({ demo }: { demo: Demo }) {
+function DemoThumb({ demo, autoplay = false }: { demo: Demo; autoplay?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
-  const play = () => { ref.current?.play().catch(() => {}); setPlaying(true); };
-  const pause = () => { ref.current?.pause(); setPlaying(false); };
+  const play = () => { const v = ref.current; if (v) { v.muted = true; v.play().catch(() => {}); } };
+  const pause = () => { ref.current?.pause(); };
+  /* Projects stop open = demos play themselves, muted loop, no hover/tap
+     needed; closing the stop pauses them again. */
+  useEffect(() => { if (autoplay) play(); else pause(); }, [autoplay]);
   return (
-    <figure className="world-demo" onMouseEnter={play} onMouseLeave={pause}>
-      <video ref={ref} src={demo.src} poster={demo.poster} muted loop playsInline preload="none"
+    <figure className="world-demo" onMouseEnter={play} onMouseLeave={() => { if (!autoplay) pause(); }}>
+      <video ref={ref} src={demo.src} poster={demo.poster} muted loop playsInline
+        preload={autoplay ? 'auto' : 'metadata'} autoPlay={autoplay}
+        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
         aria-label={`${demo.title} demo video`} />
       <button type="button" className="world-demo-btn" onClick={() => (playing ? pause() : play())}
         aria-label={`${playing ? 'Pause' : 'Play'} ${demo.title} demo`}>
@@ -187,12 +192,31 @@ function DemoThumb({ demo }: { demo: Demo }) {
   );
 }
 
-function StopContent({ index, onEnterLive, onEnterWork, onEnterSecurity }: { index: number } & Props) {
+/* Animated NEXUS clip panel for a stop card — replaces the old static
+   photo panels. Only the open stop's clip plays. */
+function WorldClip({ src, pose, caption, open }: {
+  src: string; pose: Pose; caption: string; open: boolean;
+}) {
+  return (
+    <figure className="world-clip">
+      <NexusAlphaVideo src={src} className="world-clip-video" active={open}
+        label={`NEXUS animated — ${caption}`}
+        fallback={<CharacterPose pose={pose} sizes="120px" />} />
+      <figcaption className="mono">{caption}</figcaption>
+    </figure>
+  );
+}
+
+function StopContent({ index, open, animate, onEnterLive, onEnterWork, onEnterSecurity }:
+  { index: number; open: boolean; animate: boolean } & Props) {
   if (index === 0) return (
     <div className="world-identity">
-      <Image className="world-identity-photo" src="/images/bw-portrait.webp" alt="Black-and-white studio portrait of Anand George" width={384} height={688} loading="lazy" sizes="112px" />
+      <WorldClip src="/character/nexus-idle.webm" pose="wave" caption="NEXUS · live" open={open} />
       <div>
-        <h3>Anand George</h3>
+        <h3 className="world-identity-name">
+          <Image className="world-identity-avatar" src="/images/bw-portrait.webp" alt="Anand George" width={96} height={96} loading="lazy" sizes="48px" />
+          Anand George
+        </h3>
         <p className="world-role">AI &amp; Automation Developer · Operations Transformation Lead · DigiNexAI</p>
         <p>I ran the operations. <em>Now I build the intelligence.</em> Ten years of regulated
           immigration operations across 14 GCC branches, now building the governed AI systems that run them.</p>
@@ -201,7 +225,9 @@ function StopContent({ index, onEnterLive, onEnterWork, onEnterSecurity }: { ind
     </div>
   );
   if (index === 1) return (
-    <div>
+    <div className="world-stop-row">
+      <WorldClip src="/character/nexus-badge.webm" pose="inspect" caption="pushing proof out" open={open} />
+      <div className="world-stop-main">
       <div className="world-badges">
         {CREDLY_BADGES_BY_VALUE.slice(0, 6).map((b) => (
           <a key={b.rank} href={b.verifyUrl} target="_blank" rel="noreferrer"
@@ -213,34 +239,41 @@ function StopContent({ index, onEnterLive, onEnterWork, onEnterSecurity }: { ind
       <p className="world-note">Top 6 of <b>20 verified Credly badges</b>, ranked by value — every one links to its
         verification page. Microsoft Learn <b>Level {MS_LEARN.level}</b> · {MS_LEARN.xp.toLocaleString()} XP · {MS_LEARN.badges} badges · {MS_LEARN.trophies} trophies.</p>
       <button type="button" className="btn btn-sm" onClick={onEnterSecurity}>open the full vault <ArrowRight size={14} /></button>
+      </div>
     </div>
   );
   if (index === 2) return (
-    <div className="world-layers">
+    <div className="world-stop-row">
+      <WorldClip src="/character/nexus-run.webm" pose="keyboard" caption="systems in motion" open={open} />
+      <div className="world-stop-main">
+      <div className="world-layers">
       {LAYERS.map((l) => (
         <article key={l.id}>
           <h4>{l.name}</h4><p className="world-layer-tag">{l.tag}</p>
           <p>{l.guardrail}</p>
         </article>
       ))}
+      </div>
       <p className="world-note">Built to <em>think</em>. Designed to <em>execute</em>. Engineered to <em>scale</em> — automation
         prepares and routes, accountable humans sign off.</p>
+      </div>
     </div>
   );
   if (index === 3) return (
     <div>
-      <div className="world-demos">{DEMOS.map((d) => <DemoThumb key={d.id} demo={d} />)}</div>
-      <p className="world-note">Five UI / interaction engineering demos — hover or tap to play. Behind them:
+      <div className="world-demos">{DEMOS.map((d) => <DemoThumb key={d.id} demo={d} autoplay={open && animate} />)}</div>
+      <p className="world-note">Five UI / interaction engineering demos — playing live. Behind them:
         30 public GitHub repositories, Eurovina, TGA automation, prompts library.</p>
       <button type="button" className="btn btn-sm" onClick={onEnterWork}>enter projects district <ArrowRight size={14} /></button>
     </div>
   );
   if (index === 4) return (
     <>
-    <figure className="world-journey-photo">
-      <Image src="/images/couch-warm.webp" alt="Anand George resting on a couch under a warm lamp" width={896} height={1171} loading="lazy" sizes="(max-width: 820px) 86vw, 460px" />
-      <figcaption className="mono">between chapters · operator, off the floor</figcaption>
-    </figure>
+    <div className="world-journey-banner">
+      <WorldClip src="/character/nexus-jump.webm" pose="walk" caption="next chapter" open={open} />
+      <p className="world-note">Ten years, six chapters — every jump landed in a harder
+        operation, until he started building the systems himself.</p>
+    </div>
     <ol className="world-journey">
       {JOURNEY.map((j) => (
         <li key={j.year + j.role}>
@@ -252,7 +285,9 @@ function StopContent({ index, onEnterLive, onEnterWork, onEnterSecurity }: { ind
     </>
   );
   return (
-    <div>
+    <div className="world-stop-row">
+      <WorldClip src="/character/nexus-idle.webm" pose="shy" caption="say hello" open={open} />
+      <div className="world-stop-main">
       <p className="world-note">Dubai, UAE — open to AI transformation and techno-functional roles.
         One gate, a human on the other side, reply within 24h.</p>
       <div className="world-contact-actions">
@@ -270,11 +305,13 @@ function StopContent({ index, onEnterLive, onEnterWork, onEnterSecurity }: { ind
       <button type="button" className="btn btn-sm world-live-cta" onClick={onEnterLive}>
         ▶ switch to Live Ops Simulation
       </button>
+      </div>
     </div>
   );
 }
 
-function StopCard({ index, open, ...props }: { index: number; open: boolean } & Props) {
+function StopCard({ index, open, animate = true, ...props }:
+  { index: number; open: boolean; animate?: boolean } & Props) {
   const stop = STOPS[index];
   const Icon = stop.icon;
   return (
@@ -288,7 +325,7 @@ function StopCard({ index, open, ...props }: { index: number; open: boolean } & 
         <span className="world-card-state mono">{open ? '● OPEN' : '○ scroll'}</span>
       </header>
       <div className="world-card-body" aria-hidden={!open}>
-        <StopContent index={index} {...props} />
+        <StopContent index={index} open={open} animate={animate} {...props} />
       </div>
     </article>
   );
@@ -319,11 +356,14 @@ function WorldStatic(props: Props) {
       <div className="world-static-hero">
         <p className="mono green">// EXPLORE MY WORLD — NIGHT CITY, SIX STOPS</p>
         <h2>Scroll the city.<br /><em>Every door is open.</em></h2>
-        <CharacterPose pose="wave" sizes="132px" />
+        <span className="world-static-clip">
+          <NexusAlphaVideo src="/character/nexus-idle.webm" label="NEXUS animated"
+            fallback={<CharacterPose pose="wave" sizes="132px" />} />
+        </span>
       </div>
       {STOPS.map((s, i) => (
         <section key={s.id} className="world-static-stop" aria-label={s.label}>
-          <StopCard index={i} open {...props} />
+          <StopCard index={i} open animate={false} {...props} />
         </section>
       ))}
     </div>
