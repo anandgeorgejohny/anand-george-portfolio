@@ -404,9 +404,9 @@ export default function WorldJourney(props: Props) {
     if (travelling(p) && Math.abs(delta) > 0.0002) {
       setWalking(true);
       if (walkTimer.current) clearTimeout(walkTimer.current);
-      walkTimer.current = setTimeout(() => setWalking(false), 220);
-    } else if (!travelling(p)) {
-      setWalking(false);
+      /* run pose persists 900ms after scroll ends / arrival dwell
+         begins, so the run clip is actually seen before idle */
+      walkTimer.current = setTimeout(() => setWalking(false), 900);
     }
   });
   useEffect(() => () => { if (walkTimer.current) clearTimeout(walkTimer.current); }, []);

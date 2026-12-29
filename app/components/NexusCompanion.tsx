@@ -536,7 +536,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
           }
         }
         setSpeed(0);
-      }, 220);
+      }, 900); /* run persists 900ms after scroll ends, then stop/idle */
     };
     document.addEventListener('scroll', onScroll, { passive: true, capture: true });
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -560,7 +560,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
       stopTimer = setTimeout(() => {
         if (stateRef.current === 'run') set(alphaOkRef.current ? 'stop' : 'idle');
         setSpeed(0);
-      }, 420);
+      }, 900); /* run persists 900ms after wheel intent ends */
     };
     window.addEventListener('wheel', onWheel, { passive: true });
     return () => {

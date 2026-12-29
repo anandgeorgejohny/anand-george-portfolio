@@ -2386,3 +2386,87 @@ footer{border-top:1px solid var(--line);margin-top:3.5rem;padding-top:1.4rem;dis
   .world-identity{gap:.7rem}
   .world-identity-avatar{width:40px!important;height:40px!important}
 }
+
+/* ===== ROUND 11 portrait World fix 2026-12-29 =====
+   Portrait phones AND tablets (<=1100px wide) previously fell between
+   breakpoints: tall System/Journey/Contact cards were bottom-anchored
+   with unbounded height, so their tops (video panel) clipped off-screen;
+   badge/demo grids overflowed the card; companion stayed desktop-size.
+   Card is now top-anchored below the heading, height-capped to the
+   viewport minus nav/heading/traveller+timeline reserve, and its body
+   scrolls internally. All grids use minmax(0,1fr) so nothing can push
+   past the card edge. */
+@media(orientation:portrait) and (max-width:1100px){
+  .world-heading{top:14px;left:12px;max-width:calc(100vw - 24px)}
+  .world-heading p{font-size:.62rem;margin-bottom:.3rem}
+  .world-heading h2{font-size:1.35rem;line-height:1.12}
+  .world-card{top:112px;bottom:auto;left:12px;right:12px;
+    width:min(680px,calc(100vw - 24px));
+    max-height:max(240px,calc(94dvh - 525px));
+    display:flex;flex-direction:column;overflow:hidden;
+    padding:.75rem .8rem .85rem}
+  .world-card header{flex:none;min-width:0;gap:.6rem}
+  .world-card header>span:nth-child(2){flex:1;min-width:0}
+  .world-card header small{max-width:100%}
+  .world-card-icon{width:34px;height:34px}
+  .world-card header h2{font-size:1.08rem}
+  .world-card-state{display:none}
+  .world-card.open .world-card-body{flex:1 1 auto;min-height:0;max-height:none;
+    overflow-y:auto;overflow-x:hidden;overscroll-behavior:auto;
+    -webkit-overflow-scrolling:touch;scrollbar-width:thin;
+    margin-top:.65rem;padding-right:.35rem;padding-bottom:.35rem}
+  .world-card-body,.world-stop-main,.world-identity>div{min-width:0;max-width:100%}
+  /* compact 120px animated clip panels, height-capped so the panel is
+     fully visible at the top of the card body */
+  .world-stop-row,.world-identity{display:grid;
+    grid-template-columns:120px minmax(0,1fr);gap:.7rem;align-items:start}
+  .world-journey-banner{gap:.7rem}
+  .world-clip,.world-journey-banner .world-clip{width:120px;padding:.35rem .35rem .3rem}
+  .world-clip .nexus-alpha-media{height:150px;aspect-ratio:auto;object-fit:contain}
+  .world-clip figcaption{font-size:.54rem}
+  .world-note{font-size:.8rem;line-height:1.5;margin:.55rem 0;overflow-wrap:break-word}
+  /* credentials: badges can never overflow the card right edge */
+  .world-badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
+  .world-badges a{min-width:0;max-width:100%;border:1px solid var(--line);
+    border-radius:10px;padding:.4rem .15rem;background:rgba(255,255,255,.03)}
+  .world-badges img{width:min(52px,100%);height:auto;aspect-ratio:1;object-fit:contain}
+  /* system layers stack on narrow main column, 2-up when room allows */
+  .world-layers{display:grid;gap:.45rem;
+    grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
+  .world-layers article{min-width:0;padding:.55rem;overflow-wrap:break-word}
+  .world-layers article p:last-child{font-size:.72rem;line-height:1.45}
+  /* projects: all 5 tiles inside the card, pause = small corner chip */
+  .world-demos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem}
+  .world-demo{min-width:0}
+  .world-demo video{max-width:100%}
+  .world-demo-btn{left:auto;right:4px;top:4px;transform:none;
+    width:22px;height:22px;opacity:.92}
+  .world-demo-btn svg{width:13px;height:13px}
+  .world-demo:hover .world-demo-btn{opacity:1}
+  .world-demo figcaption{font-size:.54rem;overflow-wrap:anywhere}
+  /* journey rows wrap inside the card */
+  .world-journey{gap:.4rem}
+  .world-journey li{min-width:0}
+  .world-journey li>span{min-width:0;overflow-wrap:break-word}
+  .world-journey small{font-size:.72rem}
+  /* contact: email and buttons wrap, never overflow */
+  .world-contact-actions{gap:.5rem}
+  .world-contact-actions .btn{flex:1 1 160px;min-width:0;max-width:100%;
+    white-space:normal;overflow-wrap:anywhere;word-break:break-word;
+    justify-content:center;text-align:center}
+  .world-socials{gap:.7rem;overflow-wrap:anywhere}
+  .world-socials a{min-width:0}
+  .world-identity-name{flex-wrap:wrap}
+  .world-identity-avatar{width:40px!important;height:40px!important}
+  /* traveller reserve below the card: big, solid, clear of the card */
+  .world-character{left:auto;right:8px;width:clamp(118px,32vw,140px);
+    bottom:calc(92px + 6dvh)}
+  /* companion (cinematic/live portrait): 110px, raised clear of the
+     bottom badge strip instead of desktop 150px over badge #6 */
+  .nexus-companion{width:110px;right:calc(10px + env(safe-area-inset-right));
+    bottom:calc(96px + env(safe-area-inset-bottom))}
+  .nc-body{width:110px;height:220px;max-height:220px}
+  .nc-bubble{width:170px;max-width:170px}
+  .nexus-companion.nc-at-badges{width:84px}
+  .nexus-companion.nc-at-badges .nc-body{width:84px;height:184px;max-height:184px}
+}
