@@ -11,6 +11,7 @@ import { DEMOS, EMAIL, JOURNEY, LAYERS, LINKS, type Demo } from '@/content/data'
 import { CREDLY_BADGES_BY_VALUE, MS_LEARN } from '@/content/credentials';
 import { BadgeArt } from './CredentialShowcase';
 import { CharacterPose, type Pose } from './Character';
+import NexusAlphaVideo from './NexusAlphaVideo';
 
 type Props = {
   onEnterLive: () => void;
@@ -55,10 +56,10 @@ function travelling(p: number) {
   return seg - Math.floor(seg) > 0.42;
 }
 
-/* ---------- NEXUS traveller: realistic animated video at each stop,
-   cut-walk sprite while travelling between buildings (crossfade).
-   The video is never mirrored (his N logo must not flip) — he leans
-   toward travel direction instead. ---------- */
+/* ---------- NEXUS traveller: Anand's transparent action videos —
+   run clip while travelling between stops (flipped to travel
+   direction; clip faces right natively), idle clip at each stop.
+   Static pose only as pre-play / no-alpha fallback. ---------- */
 function CharacterTraveller({ active, walking, facing }: {
   active: number; walking: boolean; facing: 1 | -1;
 }) {
@@ -76,9 +77,23 @@ function CharacterTraveller({ active, walking, facing }: {
     <div className={`char-traveller ${walking ? 'walking' : 'idle'} ${facing === 1 ? 'face-right' : 'face-left'} ${arrived ? 'arrived' : ''}`} data-nexus-traveller={pose}>
       {arrived && <span className="world-arrive-fx" aria-hidden="true"><i>✨</i><i>⚡</i><i>✨</i></span>}
       <span className="operator-shadow" aria-hidden="true" />
-      <span className="world-traveller-sprite" style={{ transform: walking ? `scaleX(${-facing})` : undefined }}>
+      <span className="world-traveller-sprite">
         <CharacterPose pose={pose} className="world-traveller-solid" decorative sizes="150px" />
-        <CharacterPose pose={pose} sizes="150px" />
+        <NexusAlphaVideo
+          src="/character/nexus-run.webm"
+          className="world-traveller-video world-traveller-run-clip"
+          active={walking}
+          flip={facing === -1}
+          label="NEXUS running between buildings"
+          fallback={<CharacterPose pose="walk" sizes="150px" />}
+        />
+        <NexusAlphaVideo
+          src="/character/nexus-idle.webm"
+          className="world-traveller-video world-traveller-idle-clip"
+          active={!walking}
+          label="NEXUS animated at this stop"
+          fallback={<CharacterPose pose={pose} sizes="150px" />}
+        />
       </span>
     </div>
   );

@@ -2279,3 +2279,33 @@ footer{border-top:1px solid var(--line);margin-top:3.5rem;padding-top:1.4rem;dis
     drop-shadow(0 0 14px rgba(0,200,255,.8))
     drop-shadow(0 0 32px rgba(0,200,255,.45))
     drop-shadow(0 14px 18px rgba(0,0,0,.6))}
+
+/* ===== ROUND 9 animated NEXUS everywhere 2026-12-29 ===== */
+/* Transparent alpha clip wrapper: fallback pose only until first frame
+   actually plays, then video is the character. */
+.nexus-alpha{position:relative;display:block;width:100%}
+.nexus-alpha-media{position:relative;z-index:2;display:block;width:100%;height:auto;
+  aspect-ratio:9/16;object-fit:contain;opacity:0;transition:opacity .25s ease}
+.nexus-alpha.is-playing .nexus-alpha-media{opacity:1}
+.nexus-alpha-fallback{position:absolute;inset:0;z-index:1;display:flex;
+  align-items:flex-end;justify-content:center;transition:opacity .25s ease}
+.nexus-alpha-fallback .char-cut{width:100%;height:100%}
+.nexus-alpha-fallback .char-cut img{width:100%;height:100%;object-fit:contain;object-position:bottom}
+.nexus-alpha.is-playing .nexus-alpha-fallback{opacity:0}
+.nexus-alpha.is-inactive{opacity:0;pointer-events:none;position:absolute;inset:0}
+.nexus-alpha.is-active{opacity:1}
+/* hero rooftop: video above silhouette backing, feet at platform */
+.home-nexus-video{position:relative;z-index:2}
+.home-nexus .home-nexus-solid{opacity:.5}
+/* world traveller: run/idle clips stacked, crossfade by active class */
+.world-traveller-sprite{position:relative;display:block}
+.world-traveller-video{position:relative;z-index:2}
+.world-traveller-video.is-inactive{position:absolute;inset:0}
+@media(prefers-reduced-motion:reduce){
+  .nexus-alpha-media{display:none}
+  .nexus-alpha-fallback{position:relative;opacity:1!important}
+}
+/* video frame is 9/16 (wider than cutout) — widen box so on-screen
+   character height matches the previous rooftop presence */
+.home-nexus{width:clamp(158px,13vw,198px)}
+@media(max-width:820px){.home-nexus{width:42%;max-width:176px}}

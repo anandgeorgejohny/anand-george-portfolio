@@ -2,6 +2,7 @@
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { POSES, type Pose } from './Character';
+import { primeVideoEl, supportsAlphaVideo } from './NexusAlphaVideo';
 
 /* Global persistent NEXUS companion — realistic animated video when idle/
    excited, cutout sprites for reactions (crossfaded). Rich animation
@@ -77,7 +78,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   const [reduced, setReduced] = useState(false);
   const [floaters, setFloaters] = useState<{ id: number; ch: string; left: number; delay: number }[]>([]);
   const [confettiKey, setConfettiKey] = useState(0);
-  const [alphaOk, setAlphaOk] = useState(false);
+  const [alphaOk, setAlphaOk] = useState(true); /* optimistic, corrected on mount */
   const runVideoRef = useRef<HTMLVideoElement>(null);
   const stopVideoRef = useRef<HTMLVideoElement>(null);
   const jumpVideoRef = useRef<HTMLVideoElement>(null);
@@ -294,19 +295,18 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
      flick/tap = jump clip; badge sequence = push->hold badge clip.
      Safari has no reliable WebM alpha, so it (and any no-VP9 browser)
      keeps the cutout sprite fallback for every state. */
-  useEffect(() => {
-    const v = document.createElement('video');
-    const safari = /Apple/.test(navigator.vendor) && !/Chrome|Chromium|Edg/.test(navigator.userAgent);
-    setAlphaOk(!safari && v.canPlayType('video/webm; codecs="vp9"') !== '');
-  }, []);
+  useEffect(() => { setAlphaOk(supportsAlphaVideo()); }, []);
   const videoKeyFor = useCallback((st: State): string | null => {
     if (st === 'run') return 'run';
     if (st === 'stop') return 'stop';
     if (st === 'jump' || st === 'double') return 'jump';
-    if (st === 'idle' || st === 'look') return 'idle';
     if (st.startsWith('badge-')) return 'badge';
     if (st === 'celebrate' && badgeDoneRef.current) return 'badge';
-    return null;
+    if (st === 'skid' || st === 'land') return 'stop';
+    /* every remaining state (enter/idle/look/wave/dance/peek/sleep/shy/
+       celebrate) shows the animated idle clip — never a static image
+       when alpha video is supported */
+    return 'idle';
   }, []);
   useEffect(() => {
     const videos: Record<string, HTMLVideoElement | null> = {
@@ -348,8 +348,25 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
         v.playbackRate = 1.5;
       }
     }
-    if (v.paused) v.play().catch(() => setAlphaOk(false));
+    primeVideoEl(v);
+    /* autoplay rejection != decode failure: keep clips, retry below */
+    if (v.paused) v.play().catch(() => {});
   }, [alphaOk, hidden, reduced, state, speed, videoKeyFor, later, set]);
+  useEffect(() => {
+    const retry = () => {
+      if (!alphaOkRef.current || document.hidden) return;
+      const key = videoKeyFor(stateRef.current);
+      const ref = { run: runVideoRef, stop: stopVideoRef, jump: jumpVideoRef, idle: idleVideoRef, badge: badgeVideoRef }[key ?? ''];
+      const v = ref?.current;
+      if (v && v.paused) { primeVideoEl(v); v.play().catch(() => {}); }
+    };
+    window.addEventListener('pointerdown', retry, { passive: true });
+    window.addEventListener('touchstart', retry, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', retry);
+      window.removeEventListener('touchstart', retry);
+    };
+  }, [videoKeyFor]);
   useEffect(() => {
     const onVis = () => {
       const videos = [runVideoRef, stopVideoRef, jumpVideoRef, idleVideoRef, badgeVideoRef];
@@ -687,7 +704,7 @@ export default function NexusCompanion({ mode, tip, contextKey }: {
   const videoActive = !!activeVideo && playingKey === activeVideo;
   const clipProps = (key: string) => ({
     className: `nc-action-video ${activeVideo === key ? 'on' : ''}`,
-    muted: true, playsInline: true, 'aria-hidden': true as const,
+    muted: true, playsInline: true, autoPlay: true, 'aria-hidden': true as const,
     onError: () => setAlphaOk(false),
     onPlaying: () => setPlayingKey(key),
     onPause: () => setPlayingKey((k) => (k === key ? null : k)),

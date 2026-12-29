@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { SelectorCredentialStrip } from './CredentialShowcase';
 import { CharacterPose, NLogoChip } from './Character';
+import NexusAlphaVideo from './NexusAlphaVideo';
 import { DEMOS, JOURNEY, LINKS, MARQUEE } from '@/content/data';
 import { MS_LEARN } from '@/content/credentials';
 
@@ -179,11 +180,17 @@ export default function ModeSelector({
               <CityScene className="home-city-mobile" />
               <div className="home-nexus" aria-hidden="true">
                 <span className="home-nexus-shadow" />
-                {/* stacked silhouettes compound the cutout's low leg alpha to solid */}
+                {/* solid silhouette backing stays behind the animated clip;
+                    the static pose is only a pre-play / no-alpha fallback */}
                 {[0, 1, 2, 3].map((i) => (
                   <CharacterPose key={i} pose="side" className="home-nexus-solid" decorative sizes="(max-width:820px) 34vw, 240px" />
                 ))}
-                <CharacterPose pose="side" priority sizes="(max-width:820px) 34vw, 240px" />
+                <NexusAlphaVideo
+                  src="/character/nexus-idle.webm"
+                  className="home-nexus-video"
+                  label="NEXUS robot character animated on the rooftop"
+                  fallback={<CharacterPose pose="side" priority sizes="(max-width:820px) 34vw, 240px" />}
+                />
               </div>
             </div>
             <p className="home-scroll-hint mono" aria-hidden="true">
