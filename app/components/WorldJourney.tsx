@@ -50,12 +50,6 @@ function offsetFor(p: number) {
   const eased = t * t * (3 - 2 * t);
   return i + eased;
 }
-function travelling(p: number) {
-  if (p <= 0 || p >= 1) return false;
-  const seg = p * (STOPS.length - 1);
-  return seg - Math.floor(seg) > 0.42;
-}
-
 /* ---------- NEXUS traveller: Anand's transparent action videos —
    run clip while travelling between stops (flipped to travel
    direction; clip faces right natively), idle clip at each stop.
@@ -401,12 +395,13 @@ export default function WorldJourney(props: Props) {
     const delta = p - prevP.current;
     if (Math.abs(delta) > 0.0004) setFacing(delta > 0 ? 1 : -1);
     prevP.current = p;
-    if (travelling(p) && Math.abs(delta) > 0.0002) {
+    /* ANY scroll movement = run clip (not just the travel phase —
+       screenshots at stops never caught the run pose). Hold 1200ms
+       after the last delta so the run is clearly seen before idle. */
+    if (Math.abs(delta) > 0.0002) {
       setWalking(true);
       if (walkTimer.current) clearTimeout(walkTimer.current);
-      /* run pose persists 900ms after scroll ends / arrival dwell
-         begins, so the run clip is actually seen before idle */
-      walkTimer.current = setTimeout(() => setWalking(false), 900);
+      walkTimer.current = setTimeout(() => setWalking(false), 1200);
     }
   });
   useEffect(() => () => { if (walkTimer.current) clearTimeout(walkTimer.current); }, []);

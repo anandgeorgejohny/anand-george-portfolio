@@ -2470,3 +2470,82 @@ footer{border-top:1px solid var(--line);margin-top:3.5rem;padding-top:1.4rem;dis
   .nexus-companion.nc-at-badges{width:84px}
   .nexus-companion.nc-at-badges .nc-body{width:84px;height:184px;max-height:184px}
 }
+
+/* ===== ROUND 12 portrait World: run layer, card fit, nav, glow =====
+   Run clip was stacked UNDER idle (same z-index, idle later in DOM)
+   and crossfaded, leaving ghost shoe outlines below the idle feet.
+   Run now sits above idle, fully opaque, no crossfade; whichever
+   clip is inactive is visibility:hidden (fallback included). */
+.world-traveller-video{transition:none}
+.world-traveller-run-clip{z-index:4}
+.world-traveller-idle-clip{z-index:2}
+.world-traveller-video.is-active{opacity:1!important;visibility:visible}
+.world-traveller-video.is-inactive{opacity:0!important;visibility:hidden;
+  pointer-events:none}
+.world-traveller-video .nexus-alpha-media,
+.world-traveller-video .nexus-alpha-fallback{transition:none}
+.char-traveller.walking .world-traveller-run-clip .nexus-alpha-media{opacity:1}
+/* silhouette backing pose (walk) shoes stuck out below the idle
+   video feet — hide backing while running, keep it for idle solidity */
+.char-traveller.walking .world-traveller-sprite>.world-traveller-solid{opacity:0!important}
+/* rectangular glow box was the clip panel border/radial background;
+   glow now comes only from drop-shadow on the character alpha */
+.world-clip{border:none;background:none;box-shadow:none}
+@media(orientation:portrait) and (max-width:1100px){
+  /* card: taller cap (less traveller reserve — slight overlap of the
+     card's bottom-right corner is fine, traveller is z12 above it),
+     compact content fits with NO internal scroll */
+  .world-card{top:104px;padding:.65rem .7rem .7rem;
+    max-height:calc(100dvh - 52px - 104px - 196px)}
+  .world-card-icon{width:30px;height:30px}
+  .world-card header{gap:.55rem}
+  .world-card header small{font-size:.55rem;letter-spacing:.13em}
+  .world-card header h2{font-size:1rem}
+  .world-card.open .world-card-body{overflow:hidden;margin-top:.5rem;
+    padding-right:0;padding-bottom:0}
+  /* 100px clip panels */
+  .world-stop-row,.world-identity{grid-template-columns:100px minmax(0,1fr);gap:.6rem}
+  .world-clip,.world-journey-banner .world-clip{width:100px;padding:.25rem .25rem .2rem}
+  .world-clip .nexus-alpha-media{height:118px}
+  .world-journey-banner{gap:.6rem;margin-bottom:.5rem}
+  .world-journey-banner .world-clip .nexus-alpha-media{height:96px}
+  /* secondary descriptions hidden on portrait so every stop fits */
+  .world-identity p:not(.world-role),.world-note,.world-chips,
+  .world-layers article p:last-child,.world-journey small,
+  .world-demo figcaption span{display:none}
+  .world-role{font-size:.68rem;line-height:1.45;margin:.25rem 0 0}
+  .world-identity-name{font-size:1.05rem;gap:.5rem}
+  .world-identity-avatar{width:36px!important;height:36px!important}
+  /* smaller tiles */
+  .world-badges{gap:.4rem}
+  .world-badges a{padding:.3rem .1rem;gap:.15rem}
+  .world-badges img{width:min(38px,100%)}
+  .world-badges span{font-size:.58rem}
+  .world-layers{grid-template-columns:1fr 1fr;gap:.4rem}
+  .world-layers article{padding:.45rem .5rem}
+  .world-layers h4{font-size:.85rem}
+  .world-layer-tag{font-size:.58rem;margin:.15rem 0 0;line-height:1.4}
+  .world-demos{gap:.3rem}
+  .world-demo figcaption{font-size:.5rem;margin-top:.2rem}
+  .world-journey{gap:.3rem}
+  .world-journey li{gap:.6rem;padding-left:.7rem}
+  .world-j-year{font-size:.68rem;min-width:44px;padding-top:.05rem}
+  .world-journey b{font-size:.78rem;line-height:1.3}
+  .world-contact-actions{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
+  .world-contact-actions .btn{flex:none;padding:.45rem .5rem;font-size:.72rem}
+  .world-contact-actions .btn:first-child{grid-column:1/-1}
+  .world-socials{gap:.55rem .8rem;margin:.6rem 0;font-size:.72rem}
+  .world-card .btn-sm{margin-top:.45rem}
+  /* traveller: big + solid, less bottom reserve */
+  .world-character{bottom:calc(88px + 4dvh)}
+  /* timeline nav: all labels fit, smaller + wrapping, edge labels
+     centred on their node with track inset so CONTACT never clips */
+  .world-timeline{padding:1rem 32px .5rem}
+  .world-timeline button,.world-timeline button:first-of-type,
+  .world-timeline button:last-of-type{transform:translate(-50%,-50%);
+    align-items:center;gap:.3rem;max-width:64px}
+  .world-timeline button span,.world-timeline button.on span{display:block;
+    font-size:.55rem;letter-spacing:.04em;line-height:1.15;max-width:60px;
+    white-space:normal;overflow-wrap:anywhere;text-align:center}
+  .world-scroll-hint{margin-top:2rem;font-size:.62rem}
+}
