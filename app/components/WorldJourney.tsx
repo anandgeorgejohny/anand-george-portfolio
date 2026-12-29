@@ -309,7 +309,7 @@ function StopCard({ index, open, animate = true, ...props }:
   const stop = STOPS[index];
   const Icon = stop.icon;
   return (
-    <article className={`world-card ${open ? 'open' : ''}`} aria-label={stop.label}>
+    <article className={`world-card world-card-${stop.id} ${open ? 'open' : ''}`} aria-label={stop.label}>
       <header>
         <span className="world-card-icon"><Icon size={17} /></span>
         <span>

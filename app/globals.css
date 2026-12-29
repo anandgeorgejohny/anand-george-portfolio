@@ -2549,3 +2549,48 @@ footer{border-top:1px solid var(--line);margin-top:3.5rem;padding-top:1.4rem;dis
     white-space:normal;overflow-wrap:anywhere;text-align:center}
   .world-scroll-hint{margin-top:2rem;font-size:.62rem}
 }
+
+/* ===== ROUND 13 Journey Line card fit (all viewports) =====
+   Journey is the tallest stop (banner + 7 rows): on desktop it ran
+   past the viewport bottom, overlapping the timeline nav and clipping
+   the final DigiNexAI entry. Journey card is now top-anchored higher,
+   height-capped with a bottom reserve above the 86px timeline nav,
+   rows/banner compacted, and ONLY the journey body may scroll
+   internally as a fallback on short viewports. */
+.world-card-journey{top:clamp(52px,8dvh,88px);display:flex;flex-direction:column;
+  max-height:calc(100dvh - 52px - clamp(52px,8dvh,88px) - 104px)}
+.world-card-journey header{flex:none}
+.world-card-journey.open .world-card-body{flex:1 1 auto;min-height:0;
+  overflow-y:auto;overflow-x:hidden;margin-top:.65rem;padding-right:.35rem;
+  scrollbar-width:thin;overscroll-behavior:contain}
+.world-journey-banner{gap:.8rem;margin-bottom:.55rem}
+.world-journey-banner .world-clip{width:64px;padding:.25rem .25rem .2rem}
+.world-journey-banner .world-clip .nexus-alpha-media{height:82px;
+  aspect-ratio:auto;object-fit:contain}
+.world-journey-banner .world-note{font-size:.84rem;line-height:1.5}
+.world-journey{gap:.32rem}
+.world-journey li{gap:.7rem;padding-left:.8rem}
+.world-journey li::before{top:4px;width:8px;height:8px;left:-5px}
+.world-j-year{font-size:.7rem;min-width:46px;padding-top:.1rem}
+.world-journey b{font-size:.8rem;line-height:1.28}
+.world-journey small{font-size:.7rem;line-height:1.35}
+/* reduced-motion static chapters: no cap, natural height */
+.world-static .world-card-journey{top:auto;max-height:none;display:block}
+.world-static .world-card-journey.open .world-card-body{overflow:visible}
+@media(max-width:820px){
+  .world-card-journey{top:clamp(48px,7dvh,72px);
+    max-height:calc(100dvh - 52px - clamp(48px,7dvh,72px) - 100px)}
+  .world-journey-banner .world-clip{width:56px}
+  .world-journey-banner .world-clip .nexus-alpha-media{height:70px}
+}
+@media(orientation:portrait) and (max-width:1100px){
+  /* keep round-12 portrait anchoring, but journey keeps its internal
+     scroll fallback and a bottom reserve above the timeline nav */
+  .world-card-journey{top:104px;
+    max-height:calc(100dvh - 52px - 104px - 150px)}
+  .world-card-journey.open .world-card-body{overflow-y:auto;margin-top:.5rem}
+  .world-journey-banner .world-clip{width:76px}
+  .world-journey-banner .world-clip .nexus-alpha-media{height:78px}
+  .world-journey{gap:.26rem}
+  .world-journey b{font-size:.74rem;line-height:1.25}
+}
